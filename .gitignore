@@ -1,0 +1,19 @@
+﻿# Local/editor
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+~$*
+
+# Generated exports
+*.log
+
+# Optional bulky raw data
+*.pcap
+*.pcapng
+*.ndjson
+*.jsonl
