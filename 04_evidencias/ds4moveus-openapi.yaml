@@ -1,0 +1,2110 @@
+openapi: 3.1.0
+info:
+  title: DS4MOVEUS — Data Space de Movilidad de Euskadi
+  description: |
+    API REST para la plataforma de usuario del Espacio de Datos de Movilidad de Euskadi (DS4MOVEUS).
+    
+    ## Autenticación
+    Todos los endpoints requieren un Bearer Token JWT emitido por Keycloak 24.
+    Los conectores EDC usan adicionalmente un Dynamic Attribute Token (DAT) en la cabecera `X-DAT-Token`.
+    
+    ## Soberanía del dato
+    Las políticas ODRL de cada dataset se evalúan en tiempo real mediante OPA.
+    Un 403 con `odrl_violation` indica que la política del proveedor no permite la operación solicitada.
+    
+    ## Versionado
+    La API sigue SemVer. Esta es la versión `1.0.0`. Los cambios breaking llevan bump de major.
+  version: 1.0.0
+  contact:
+    name: Equipo Técnico DS4MOVEUS
+    email: tech@ds4moveus.eus
+    url: https://ds4moveus.eus/developers
+  license:
+    name: EUPL-1.2
+    url: https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+
+servers:
+  - url: https://api.ds4moveus.eus/v1
+    description: Producción
+  - url: https://api-staging.ds4moveus.eus/v1
+    description: Staging
+  - url: http://localhost:8000/v1
+    description: Desarrollo local
+
+tags:
+  - name: Catálogo
+    description: Descubrimiento y consulta de datasets del ecosistema (Módulo 1)
+  - name: Métricas
+    description: Datos de tráfico, emisiones e incidencias en tiempo real (Módulo 2 — Dashboard)
+  - name: Marketplace
+    description: Gestión de contratos de acceso y perfil de usuario (Módulo 3)
+
+security:
+  - BearerAuth: []
+
+# ─────────────────────────────────────────────────────────────────────────────
+paths:
+
+  # ═══════════════════════════════════════════════════════════════
+  # MÓDULO 1 — CATÁLOGO
+  # ═══════════════════════════════════════════════════════════════
+
+  /datasets:
+    get:
+      tags: [Catálogo]
+      operationId: listDatasets
+      summary: Listar datasets del catálogo
+      description: |
+        Devuelve la lista paginada de datasets disponibles en el catálogo DCAT-AP.
+        Los resultados incluyen las políticas ODRL asociadas para que el consumidor
+        evalúe las condiciones de uso antes de iniciar una negociación de contrato.
+        
+        Soporta búsqueda federada opcional hacia otros Data Spaces europeos
+        cuando `federated=true` (puede aumentar la latencia hasta 3s).
+      parameters:
+        - name: q
+          in: query
+          description: Texto libre para búsqueda full-text sobre título y descripción
+          schema:
+            type: string
+            example: "ocupación autobús Bilbao"
+        - name: sector
+          in: query
+          description: Filtro por sector de movilidad
+          schema:
+            type: string
+            enum: [transporte_publico, trafico_viario, aparcamiento, ciclismo, peatonal, ferroviario, maritimo]
+            example: transporte_publico
+        - name: format
+          in: query
+          description: Estándar de formato del dataset
+          schema:
+            type: string
+            enum: [GTFS, GTFS-RT, DATEX_II, NeTEx, GBFS, MDS, NGSI-LD, CSV, Parquet]
+            example: GTFS-RT
+        - name: provider
+          in: query
+          description: ID del proveedor (operador de transporte o gestor de infraestructura)
+          schema:
+            type: string
+            example: "euskotren"
+        - name: geo_bbox
+          in: query
+          description: "Bounding box geográfico en formato: minLon,minLat,maxLon,maxLat (WGS84)"
+          schema:
+            type: string
+            pattern: '^-?\d+\.?\d*,-?\d+\.?\d*,-?\d+\.?\d*,-?\d+\.?\d*$'
+            example: "-3.025,43.230,-2.850,43.330"
+        - name: update_frequency
+          in: query
+          description: Frecuencia mínima de actualización en segundos
+          schema:
+            type: integer
+            minimum: 1
+            example: 30
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: federated
+          in: query
+          description: Incluir resultados de otros Data Spaces europeos conectados (IDS Catalog Request)
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Lista de datasets paginada
+          headers:
+            X-Total-Count:
+              description: Número total de datasets que coinciden con los filtros
+              schema:
+                type: integer
+            X-RateLimit-Remaining:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetListResponse'
+              example:
+                total: 47
+                page: 1
+                page_size: 20
+                items:
+                  - id: "ds-euskotren-ocupacion-2024"
+                    title: "Ocupación en tiempo real de trenes Euskotren"
+                    description: "Feed GTFS-RT con datos de ocupación por vagón para todas las líneas de Euskotren. Actualización cada 30 segundos desde sensores de torniquetes y contadores de pasajeros instalados en 47 estaciones."
+                    provider:
+                      id: "euskotren"
+                      name: "Euskotren"
+                      logo_url: "https://ds4moveus.eus/logos/euskotren.png"
+                      trust_level: "IDS_TRUST_PLUS"
+                    format: "GTFS-RT"
+                    sector: "ferroviario"
+                    update_frequency_seconds: 30
+                    temporal_coverage:
+                      start: "2023-01-01"
+                      end: null
+                    spatial_coverage:
+                      type: "Polygon"
+                      coordinates: [[[-3.025, 43.230], [-2.850, 43.330], [-2.700, 43.180], [-3.025, 43.230]]]
+                    tags: ["ocupación", "trenes", "tiempo-real", "euskotren", "Bizkaia", "Gipuzkoa"]
+                    odrl_policy:
+                      permission:
+                        - action: "odrl:use"
+                          constraint:
+                            - leftOperand: "odrl:purpose"
+                              operator: "odrl:isAnyOf"
+                              rightOperand: ["analytics", "public_service_improvement", "research"]
+                      prohibition:
+                        - action: "odrl:distribute"
+                          refinement:
+                            - leftOperand: "odrl:purpose"
+                              operator: "odrl:isNoneOf"
+                              rightOperand: ["public_service_improvement"]
+                      obligation:
+                        - action: "odrl:attribute"
+                          target: "Euskotren — DS4MOVEUS"
+                    dcat_metadata:
+                      license: "CC-BY-4.0"
+                      conforms_to: "https://gtfs.org/realtime/reference/"
+                      issued: "2023-01-15T09:00:00Z"
+                      modified: "2024-11-20T14:32:00Z"
+                      language: ["eu", "es"]
+                      access_rights: "restricted"
+                    quality_indicators:
+                      completeness: 0.97
+                      accuracy: 0.99
+                      timeliness: 0.95
+                      sla_uptime: 0.999
+                    contract_required: true
+                    preview_available: true
+
+                  - id: "ds-bilbobus-gtfs-static"
+                    title: "Horarios y rutas estáticas Bilbobus"
+                    description: "Dataset GTFS estático con todas las líneas, paradas y horarios programados de Bilbobus. Incluye 34 líneas urbanas y 6 nocturnas que cubren el municipio de Bilbao."
+                    provider:
+                      id: "bilbobus"
+                      name: "Bilbobus"
+                      logo_url: "https://ds4moveus.eus/logos/bilbobus.png"
+                      trust_level: "IDS_TRUST_PLUS"
+                    format: "GTFS"
+                    sector: "transporte_publico"
+                    update_frequency_seconds: 86400
+                    temporal_coverage:
+                      start: "2020-06-01"
+                      end: null
+                    spatial_coverage:
+                      type: "Point"
+                      coordinates: [-2.9253, 43.2630]
+                    tags: ["autobús", "horarios", "rutas", "Bilbao", "urbano"]
+                    odrl_policy:
+                      permission:
+                        - action: "odrl:use"
+                          constraint: []
+                      prohibition: []
+                      obligation:
+                        - action: "odrl:attribute"
+                          target: "Bilbobus — Bilbao"
+                    dcat_metadata:
+                      license: "ODbL-1.0"
+                      conforms_to: "https://gtfs.org/schedule/reference/"
+                      issued: "2020-06-01T00:00:00Z"
+                      modified: "2024-12-01T08:00:00Z"
+                      language: ["eu", "es"]
+                      access_rights: "public"
+                    quality_indicators:
+                      completeness: 1.0
+                      accuracy: 0.98
+                      timeliness: 1.0
+                      sla_uptime: 1.0
+                    contract_required: false
+                    preview_available: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /datasets/{id}:
+    get:
+      tags: [Catálogo]
+      operationId: getDataset
+      summary: Detalle de un dataset
+      description: |
+        Devuelve la descripción completa del dataset incluyendo:
+        - Metadatos DCAT-AP completos
+        - Política ODRL completa con todas las condiciones de uso
+        - Schema de los datos (campos, tipos, descripción)
+        - Estadísticas de calidad y uso
+        - Información del proveedor y nivel de confianza IDS
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador único del dataset en el catálogo
+          schema:
+            type: string
+            example: "ds-diputacion-bizkaia-datex2"
+      responses:
+        '200':
+          description: Detalle completo del dataset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetDetail'
+              example:
+                id: "ds-diputacion-bizkaia-datex2"
+                title: "Sensores de tráfico de la red viaria de Bizkaia — DATEX II"
+                description: "Datos de intensidad, velocidad media y ocupación de los 312 espiras electromagnéticas instaladas en las carreteras forales de Bizkaia (BI-series) y autopistas gestionadas por la Diputación. Formato DATEX II v3.2. Disponible histórico desde 2019."
+                provider:
+                  id: "diputacion-bizkaia"
+                  name: "Diputación Foral de Bizkaia"
+                  department: "Departamento de Infraestructuras Viarias"
+                  contact_email: "datos.movilidad@bizkaia.eus"
+                  logo_url: "https://ds4moveus.eus/logos/diputacion-bizkaia.png"
+                  trust_level: "IDS_TRUST_PLUS"
+                  certified_since: "2023-03-01"
+                  edc_connector_url: "https://edc.bizkaia.eus/api/v1"
+                format: "DATEX_II"
+                version: "3.2"
+                sector: "trafico_viario"
+                update_frequency_seconds: 60
+                temporal_coverage:
+                  start: "2019-01-01T00:00:00Z"
+                  end: null
+                  resolution: "PT1M"
+                spatial_coverage:
+                  type: "Polygon"
+                  description: "Red viaria foral de Bizkaia"
+                  coordinates: [[[-3.451, 43.440], [-2.441, 43.440], [-2.441, 42.940], [-3.451, 42.940], [-3.451, 43.440]]]
+                tags: ["tráfico", "aforos", "velocidad", "DATEX-II", "Bizkaia", "sensores", "BI-634", "BI-636"]
+                odrl_policy:
+                  uid: "policy-bizkaia-datex2-v2"
+                  type: "odrl:Agreement"
+                  permission:
+                    - action: "odrl:use"
+                      constraint:
+                        - leftOperand: "odrl:purpose"
+                          operator: "odrl:isAnyOf"
+                          rightOperand: ["traffic_management", "analytics", "research", "public_service_improvement", "urban_planning"]
+                        - leftOperand: "odrl:spatial"
+                          operator: "odrl:isPartOf"
+                          rightOperand: "EEA"
+                    - action: "odrl:reproduce"
+                      constraint:
+                        - leftOperand: "odrl:count"
+                          operator: "odrl:lteq"
+                          rightOperand: 1000000
+                  prohibition:
+                    - action: "odrl:sell"
+                    - action: "odrl:derive"
+                      refinement:
+                        - leftOperand: "odrl:purpose"
+                          operator: "odrl:eq"
+                          rightOperand: "commercial_resale"
+                  obligation:
+                    - action: "odrl:attribute"
+                      target: "Diputación Foral de Bizkaia — datos.bizkaia.eus"
+                    - action: "odrl:notify"
+                      constraint:
+                        - leftOperand: "odrl:event"
+                          operator: "odrl:eq"
+                          rightOperand: "odrl:policyUsage"
+                dcat_metadata:
+                  license: "CC-BY-4.0"
+                  conforms_to: "https://datex2.eu/datex2/v3"
+                  issued: "2023-03-15T10:00:00Z"
+                  modified: "2025-01-10T08:30:00Z"
+                  language: ["eu", "es"]
+                  access_rights: "restricted"
+                  accrual_periodicity: "R/PT1M"
+                  publisher:
+                    name: "Diputación Foral de Bizkaia"
+                    homepage: "https://www.bizkaia.eus/trafico"
+                  keywords: ["tráfico", "aforos", "velocidad media", "Bizkaia"]
+                schema:
+                  fields:
+                    - name: "measurementSiteReference"
+                      type: "string"
+                      description: "ID de la espira electromagnética (ej: BI-634-KM-12.4)"
+                      nullable: false
+                    - name: "measurementTimeDefault"
+                      type: "datetime"
+                      description: "Timestamp UTC de la medición (ISO 8601)"
+                      nullable: false
+                    - name: "vehicleFlow"
+                      type: "integer"
+                      unit: "vehicles/hour"
+                      description: "Intensidad de tráfico en vehículos por hora"
+                      nullable: false
+                    - name: "averageVehicleSpeed"
+                      type: "float"
+                      unit: "km/h"
+                      description: "Velocidad media de los vehículos en el periodo"
+                      nullable: true
+                    - name: "occupancy"
+                      type: "float"
+                      unit: "percentage"
+                      description: "Porcentaje de tiempo en que la espira detecta presencia de vehículo"
+                      nullable: true
+                    - name: "vehicleType"
+                      type: "enum"
+                      values: ["anyVehicle", "car", "lorry", "bus", "motorcycle"]
+                      nullable: false
+                quality_indicators:
+                  completeness: 0.94
+                  accuracy: 0.97
+                  timeliness: 0.98
+                  sla_uptime: 0.995
+                  null_rate_by_field:
+                    averageVehicleSpeed: 0.03
+                    occupancy: 0.06
+                usage_statistics:
+                  total_downloads_30d: 1247
+                  active_contracts: 23
+                  avg_response_time_ms: 145
+                contract_required: true
+                preview_available: true
+                related_datasets:
+                  - id: "ds-diputacion-gipuzkoa-datex2"
+                    title: "Sensores de tráfico Gipuzkoa — DATEX II"
+                  - id: "ds-euskaltrans-incidents"
+                    title: "Incidencias de tráfico Euskadi"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /datasets/{id}/preview:
+    get:
+      tags: [Catálogo]
+      operationId: previewDataset
+      summary: Preview de las primeras filas de un dataset
+      description: |
+        Devuelve una muestra de los primeros registros del dataset (máximo 10 filas)
+        sin necesidad de contrato activo, para que el consumidor evalúe la estructura
+        y calidad de los datos antes de negociar el acceso completo.
+        
+        Para datasets GTFS-RT se devuelven las últimas 10 posiciones recibidas.
+        Para datasets históricos se devuelven los primeros 10 registros del periodo más reciente.
+        
+        Los campos marcados como `sensitive` en el schema se enmascaran parcialmente.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "ds-bilbobus-gtfs-rt"
+      responses:
+        '200':
+          description: Preview de los datos del dataset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetPreview'
+              example:
+                dataset_id: "ds-bilbobus-gtfs-rt"
+                dataset_title: "Posiciones en tiempo real Bilbobus"
+                preview_generated_at: "2025-06-10T08:47:23Z"
+                record_count: 10
+                is_sample: true
+                sample_note: "Datos de las últimas 10 actualizaciones de posición GPS recibidas"
+                schema_fields:
+                  - name: "trip_id"
+                    type: "string"
+                  - name: "route_id"
+                    type: "string"
+                  - name: "latitude"
+                    type: "float"
+                    sensitive: false
+                  - name: "longitude"
+                    type: "float"
+                    sensitive: false
+                  - name: "speed_kmh"
+                    type: "float"
+                  - name: "bearing_degrees"
+                    type: "integer"
+                  - name: "timestamp"
+                    type: "datetime"
+                  - name: "vehicle_label"
+                    type: "string"
+                  - name: "occupancy_status"
+                    type: "enum"
+                records:
+                  - trip_id: "BIL-L03-T0847-IDA"
+                    route_id: "L03"
+                    latitude: 43.26274
+                    longitude: -2.94851
+                    speed_kmh: 24.5
+                    bearing_degrees: 178
+                    timestamp: "2025-06-10T08:47:18Z"
+                    vehicle_label: "BUS-3421"
+                    occupancy_status: "MANY_SEATS_AVAILABLE"
+                  - trip_id: "BIL-L15-T0845-IDA"
+                    route_id: "L15"
+                    latitude: 43.25931
+                    longitude: -2.93402
+                    speed_kmh: 0.0
+                    bearing_degrees: 92
+                    timestamp: "2025-06-10T08:47:15Z"
+                    vehicle_label: "BUS-3587"
+                    occupancy_status: "FEW_SEATS_AVAILABLE"
+                  - trip_id: "BIL-L25-T0844-VUELTA"
+                    route_id: "L25"
+                    latitude: 43.27018
+                    longitude: -2.95341
+                    speed_kmh: 31.2
+                    bearing_degrees: 355
+                    timestamp: "2025-06-10T08:47:12Z"
+                    vehicle_label: "BUS-4102"
+                    occupancy_status: "STANDING_ROOM_ONLY"
+                  - trip_id: "BIL-L07-T0843-IDA"
+                    route_id: "L07"
+                    latitude: 43.24877
+                    longitude: -2.91823
+                    speed_kmh: 18.7
+                    bearing_degrees: 210
+                    timestamp: "2025-06-10T08:47:09Z"
+                    vehicle_label: "BUS-3345"
+                    occupancy_status: "MANY_SEATS_AVAILABLE"
+                  - trip_id: "BIL-L33-T0841-IDA"
+                    route_id: "L33"
+                    latitude: 43.26501
+                    longitude: -2.97204
+                    speed_kmh: 12.3
+                    bearing_degrees: 64
+                    timestamp: "2025-06-10T08:47:05Z"
+                    vehicle_label: "BUS-4231"
+                    occupancy_status: "CRUSHED_STANDING_ROOM_ONLY"
+                  - trip_id: "BIL-L12-T0840-VUELTA"
+                    route_id: "L12"
+                    latitude: 43.27832
+                    longitude: -2.96774
+                    speed_kmh: 28.0
+                    bearing_degrees: 290
+                    timestamp: "2025-06-10T08:47:01Z"
+                    vehicle_label: "BUS-3890"
+                    occupancy_status: "MANY_SEATS_AVAILABLE"
+                  - trip_id: "BIL-L18-T0838-IDA"
+                    route_id: "L18"
+                    latitude: 43.25102
+                    longitude: -2.92610
+                    speed_kmh: 0.0
+                    bearing_degrees: 0
+                    timestamp: "2025-06-10T08:46:58Z"
+                    vehicle_label: "BUS-3671"
+                    occupancy_status: "FEW_SEATS_AVAILABLE"
+                  - trip_id: "BIL-L03-T0847-VUELTA"
+                    route_id: "L03"
+                    latitude: 43.26812
+                    longitude: -2.93955
+                    speed_kmh: 21.8
+                    bearing_degrees: 340
+                    timestamp: "2025-06-10T08:46:54Z"
+                    vehicle_label: "BUS-3410"
+                    occupancy_status: "MANY_SEATS_AVAILABLE"
+                  - trip_id: "BIL-L41-T0835-IDA"
+                    route_id: "L41"
+                    latitude: 43.24398
+                    longitude: -2.96512
+                    speed_kmh: 35.4
+                    bearing_degrees: 145
+                    timestamp: "2025-06-10T08:46:51Z"
+                    vehicle_label: "BUS-4455"
+                    occupancy_status: "EMPTY"
+                  - trip_id: "BIL-L07-T0834-VUELTA"
+                    route_id: "L07"
+                    latitude: 43.26049
+                    longitude: -2.94187
+                    speed_kmh: 15.9
+                    bearing_degrees: 22
+                    timestamp: "2025-06-10T08:46:48Z"
+                    vehicle_label: "BUS-3302"
+                    occupancy_status: "MANY_SEATS_AVAILABLE"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  # ═══════════════════════════════════════════════════════════════
+  # MÓDULO 2 — DASHBOARD / MÉTRICAS
+  # ═══════════════════════════════════════════════════════════════
+
+  /metrics/traffic:
+    get:
+      tags: [Métricas]
+      operationId: getTrafficMetrics
+      summary: Métricas de tráfico en tiempo real
+      description: |
+        Devuelve las métricas consolidadas de tráfico viario y transporte público
+        para Euskadi en tiempo real, agregadas desde los feeds DATEX II de las
+        Diputaciones Forales y los feeds GTFS-RT de los operadores.
+        
+        Los datos se refrescan cada 60 segundos. Se recomienda el uso del
+        endpoint SSE `/streams/traffic` para suscripción a actualizaciones push.
+      parameters:
+        - name: territory
+          in: query
+          description: Código de territorio (ISO 3166-2:ES)
+          schema:
+            type: string
+            enum: [BI, SS, VI, EUS]
+            default: EUS
+            example: BI
+        - name: road_type
+          in: query
+          description: Filtrar por tipo de vía
+          schema:
+            type: string
+            enum: [autopista, carretera_foral, via_urbana, all]
+            default: all
+        - name: include_incidents
+          in: query
+          schema:
+            type: boolean
+            default: true
+      responses:
+        '200':
+          description: Métricas de tráfico actualizadas
+          headers:
+            X-Data-Freshness-Seconds:
+              description: Antigüedad en segundos del dato más reciente incluido
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrafficMetrics'
+              example:
+                generated_at: "2025-06-10T08:47:00Z"
+                territory: "EUS"
+                data_freshness_seconds: 42
+                summary:
+                  congestion_index: 0.34
+                  congestion_label: "Moderado"
+                  total_vehicles_per_hour: 284710
+                  avg_speed_kmh: 67.4
+                  incident_count_active: 3
+                  public_transport_on_time_pct: 0.87
+                road_segments:
+                  - segment_id: "BI-636-KM-8.2-9.1"
+                    name: "BI-636 — Túnel de Artxanda (Bilbao)"
+                    from_point: "Rotonda Txurdinaga"
+                    to_point: "Enlace Artxanda Sur"
+                    direction: "hacia_centro"
+                    current_speed_kmh: 18.4
+                    free_flow_speed_kmh: 80.0
+                    congestion_ratio: 0.77
+                    status: "congestionado"
+                    vehicle_flow_per_hour: 2840
+                    incident: null
+                    coordinates:
+                      type: "LineString"
+                      coordinates: [[-2.9341, 43.2621], [-2.9287, 43.2554]]
+                  - segment_id: "A8-KM-94.2-95.8"
+                    name: "Autovía A-8 — Acceso Aeropuerto Loiu"
+                    from_point: "Enlace Derio"
+                    to_point: "Terminal BIO"
+                    direction: "hacia_aeropuerto"
+                    current_speed_kmh: 92.1
+                    free_flow_speed_kmh: 120.0
+                    congestion_ratio: 0.23
+                    status: "fluido"
+                    vehicle_flow_per_hour: 3120
+                    incident: null
+                    coordinates:
+                      type: "LineString"
+                      coordinates: [[-2.9054, 43.2987], [-2.9104, 43.3101]]
+                  - segment_id: "GI-20-KM-31.4-32.0"
+                    name: "GI-20 — Donostia-San Sebastián (Amara)"
+                    from_point: "Rotonda Amara Berri"
+                    to_point: "Puente de Santa Catalina"
+                    direction: "hacia_centro"
+                    current_speed_kmh: 12.3
+                    free_flow_speed_kmh: 60.0
+                    congestion_ratio: 0.80
+                    status: "muy_congestionado"
+                    vehicle_flow_per_hour: 1870
+                    incident:
+                      type: "accidente"
+                      description: "Accidente con 2 vehículos implicados. Carril derecho cortado."
+                      started_at: "2025-06-10T08:21:00Z"
+                    coordinates:
+                      type: "LineString"
+                      coordinates: [[-1.9812, 43.3089], [-1.9754, 43.3142]]
+                public_transport:
+                  - operator: "Euskotren"
+                    line: "E1 (Bilbao-Donostia)"
+                    status: "en_hora"
+                    avg_delay_minutes: 1.2
+                    vehicles_in_service: 18
+                    next_departure:
+                      station: "Abando-Indalecio Prieto"
+                      scheduled_time: "2025-06-10T08:52:00Z"
+                      platform: "3"
+                  - operator: "Bilbobus"
+                    line: "L03 (Txurdinaga-Santutxu)"
+                    status: "leve_retraso"
+                    avg_delay_minutes: 4.7
+                    vehicles_in_service: 6
+                    next_departure:
+                      stop: "Autonomía kalea / Calle Autonomía (Parada 0342)"
+                      scheduled_time: "2025-06-10T08:49:00Z"
+                      estimated_time: "2025-06-10T08:53:42Z"
+                  - operator: "EuskoTren Metro Bilbao"
+                    line: "L1 (Basauri-Plentzia)"
+                    status: "en_hora"
+                    avg_delay_minutes: 0.3
+                    vehicles_in_service: 24
+                    next_departure:
+                      station: "Abando"
+                      scheduled_time: "2025-06-10T08:48:00Z"
+                      platform: "2"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /metrics/emissions:
+    get:
+      tags: [Métricas]
+      operationId: getEmissionsMetrics
+      summary: Datos de emisiones CO2 del sector movilidad
+      description: |
+        Devuelve métricas de emisiones de CO2 y contaminantes atmosféricos
+        asociados a la movilidad viaria y el transporte público en Euskadi.
+        
+        Los datos se calculan a partir de los aforos DATEX II aplicando los
+        factores de emisión EMEP/EEA 2023 por tipo de vehículo. Los datos
+        de transporte público proceden de los informes de eficiencia energética
+        de los operadores (Euskotren, LAB/ETS, Bilbobus).
+      parameters:
+        - name: granularity
+          in: query
+          description: Agregación temporal
+          schema:
+            type: string
+            enum: [hourly, daily, weekly, monthly]
+            default: daily
+        - name: date_from
+          in: query
+          schema:
+            type: string
+            format: date
+            example: "2025-06-01"
+        - name: date_to
+          in: query
+          schema:
+            type: string
+            format: date
+            example: "2025-06-10"
+        - name: territory
+          in: query
+          schema:
+            type: string
+            enum: [BI, SS, VI, EUS]
+            default: EUS
+      responses:
+        '200':
+          description: Métricas de emisiones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmissionsMetrics'
+              example:
+                territory: "EUS"
+                granularity: "daily"
+                period_start: "2025-06-01"
+                period_end: "2025-06-10"
+                generated_at: "2025-06-10T08:47:00Z"
+                summary:
+                  total_co2_tons: 42380.7
+                  avg_daily_co2_tons: 4238.1
+                  co2_per_km_road_gkm: 142.3
+                  public_transport_avoided_tons: 8914.2
+                  vs_same_period_last_year:
+                    change_pct: -4.7
+                    baseline_co2_tons: 44469.2
+                series:
+                  - date: "2025-06-01"
+                    road_co2_tons: 3984.2
+                    rail_co2_tons: 112.4
+                    bus_co2_tons: 201.7
+                    total_co2_tons: 4298.3
+                    avg_speed_kmh: 71.2
+                    modal_split:
+                      private_vehicle_pct: 0.58
+                      public_transport_pct: 0.29
+                      active_mobility_pct: 0.13
+                  - date: "2025-06-02"
+                    road_co2_tons: 3821.0
+                    rail_co2_tons: 108.1
+                    bus_co2_tons: 195.4
+                    total_co2_tons: 4124.5
+                    avg_speed_kmh: 73.8
+                    modal_split:
+                      private_vehicle_pct: 0.56
+                      public_transport_pct: 0.30
+                      active_mobility_pct: 0.14
+                  - date: "2025-06-09"
+                    road_co2_tons: 4102.8
+                    rail_co2_tons: 115.2
+                    bus_co2_tons: 208.9
+                    total_co2_tons: 4426.9
+                    avg_speed_kmh: 68.9
+                    modal_split:
+                      private_vehicle_pct: 0.60
+                      public_transport_pct: 0.28
+                      active_mobility_pct: 0.12
+                hotspots:
+                  - location: "Gran Vía de Don Diego López de Haro, Bilbao"
+                    coordinates: [-2.9340, 43.2604]
+                    daily_avg_co2_tons: 87.4
+                    vehicle_flow_per_hour: 4210
+                    bottleneck: true
+                  - location: "Avenida de la Libertad, Donostia-San Sebastián"
+                    coordinates: [-1.9772, 43.3223]
+                    daily_avg_co2_tons: 54.2
+                    vehicle_flow_per_hour: 3180
+                    bottleneck: false
+                  - location: "Boulevard de Vitoria-Gasteiz"
+                    coordinates: [-2.6720, 42.8468]
+                    daily_avg_co2_tons: 31.1
+                    vehicle_flow_per_hour: 2140
+                    bottleneck: false
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /metrics/incidents:
+    get:
+      tags: [Métricas]
+      operationId: getIncidents
+      summary: Incidencias de tráfico activas
+      description: |
+        Devuelve las incidencias de tráfico activas en la red viaria de Euskadi,
+        consolidadas desde los feeds DATEX II de las tres Diputaciones Forales
+        y las alertas del Centro de Coordinación de Emergencias Viales (CECOVI).
+        
+        Incluye incidencias en curso y previstas para las próximas 4 horas.
+      parameters:
+        - name: severity
+          in: query
+          description: Filtrar por nivel de severidad mínimo
+          schema:
+            type: string
+            enum: [low, medium, high, critical]
+        - name: type
+          in: query
+          description: Filtrar por tipo de incidencia
+          schema:
+            type: string
+            enum: [accidente, obras, evento, meteorologia, averia, corte, all]
+            default: all
+        - name: territory
+          in: query
+          schema:
+            type: string
+            enum: [BI, SS, VI, EUS]
+            default: EUS
+        - name: include_forecast
+          in: query
+          description: Incluir incidencias programadas para las próximas 4 horas
+          schema:
+            type: boolean
+            default: true
+      responses:
+        '200':
+          description: Lista de incidencias activas y previstas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentsList'
+              example:
+                generated_at: "2025-06-10T08:47:00Z"
+                territory: "EUS"
+                active_count: 3
+                forecast_count: 1
+                incidents:
+                  - id: "INC-2025-06-10-0042"
+                    type: "accidente"
+                    severity: "high"
+                    status: "active"
+                    title: "Accidente múltiple en GI-20 sentido Donostia"
+                    description: "Colisión entre turismo y furgoneta de reparto. Carril derecho cortado. Interviene Ertzaintza y emergencias. Cola estimada 3,2 km desde Rotonda de Amara."
+                    road: "GI-20"
+                    pk_start: "KM 31.4"
+                    pk_end: "KM 31.9"
+                    location_text: "Amara — Donostia-San Sebastián"
+                    coordinates:
+                      type: "Point"
+                      coordinates: [-1.9812, 43.3089]
+                    direction: "hacia_centro"
+                    started_at: "2025-06-10T08:21:00Z"
+                    estimated_clearance_at: "2025-06-10T09:30:00Z"
+                    delay_minutes_estimated: 22
+                    lanes_closed: 1
+                    lanes_total: 2
+                    source: "Ertzaintza — DFG CECOVI"
+                    alternative_routes:
+                      - description: "Desviación por GI-21 (Añorga) hacia Ibaeta"
+                        extra_minutes: 8
+                  - id: "INC-2025-06-10-0038"
+                    type: "obras"
+                    severity: "medium"
+                    status: "active"
+                    title: "Obras de asfaltado en BI-634 (Lemoa-Galdakao)"
+                    description: "Campaña de mantenimiento de firme. Carril único alternativo con semáforo provisional. Horario de obras: 07:00–20:00h."
+                    road: "BI-634"
+                    pk_start: "KM 18.1"
+                    pk_end: "KM 19.4"
+                    location_text: "Lemoa — Bizkaia"
+                    coordinates:
+                      type: "LineString"
+                      coordinates: [[-2.7341, 43.2187], [-2.7289, 43.2104]]
+                    direction: "ambos_sentidos"
+                    started_at: "2025-06-09T07:00:00Z"
+                    estimated_clearance_at: "2025-06-20T20:00:00Z"
+                    delay_minutes_estimated: 7
+                    lanes_closed: 1
+                    lanes_total: 2
+                    source: "Diputación Foral de Bizkaia"
+                    alternative_routes:
+                      - description: "BI-635 por Igorre"
+                        extra_minutes: 5
+                  - id: "INC-2025-06-10-0031"
+                    type: "meteorologia"
+                    severity: "low"
+                    status: "active"
+                    title: "Calzada mojada en A-1 entre Arlabán y Puerto de Arlabán"
+                    description: "Lluvia intensa. Se recomienda reducir velocidad a 80 km/h y mantener distancia de seguridad. Visibilidad reducida a 200m en el puerto."
+                    road: "A-1"
+                    pk_start: "KM 367.0"
+                    pk_end: "KM 370.2"
+                    location_text: "Puerto de Arlabán — Araba"
+                    coordinates:
+                      type: "LineString"
+                      coordinates: [[-2.5987, 42.9621], [-2.5832, 42.9712]]
+                    direction: "ambos_sentidos"
+                    started_at: "2025-06-10T07:45:00Z"
+                    estimated_clearance_at: null
+                    delay_minutes_estimated: 0
+                    lanes_closed: 0
+                    lanes_total: 2
+                    source: "Euskalmet — DFA"
+                    alternative_routes: []
+                  - id: "INC-2025-06-10-0051"
+                    type: "evento"
+                    severity: "medium"
+                    status: "forecast"
+                    title: "Itzulia Basque Country — Etapa 4 (Bilbao-Bilbao)"
+                    description: "Corte parcial de vías por paso de la carrera ciclista. Afecta a Gran Vía, Alameda Rekalde y Abandoibarra. Duración estimada del corte: 14:30–16:00h."
+                    road: "Gran Vía / Abandoibarra"
+                    pk_start: null
+                    pk_end: null
+                    location_text: "Gran Vía de Don Diego López de Haro y entorno Abandoibarra — Bilbao"
+                    coordinates:
+                      type: "MultiPoint"
+                      coordinates: [[-2.9340, 43.2604], [-2.9421, 43.2631], [-2.9489, 43.2658]]
+                    direction: "ambos_sentidos"
+                    started_at: "2025-06-10T14:30:00Z"
+                    estimated_clearance_at: "2025-06-10T16:00:00Z"
+                    delay_minutes_estimated: 15
+                    lanes_closed: 2
+                    lanes_total: 4
+                    source: "Ayuntamiento de Bilbao — RTVV/EiTB"
+                    alternative_routes:
+                      - description: "Desvío por Calle Iparraguirre hacia San Mamés"
+                        extra_minutes: 10
+                      - description: "Acceso al centro por Puente de Deusto"
+                        extra_minutes: 7
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ═══════════════════════════════════════════════════════════════
+  # MÓDULO 3 — MARKETPLACE
+  # ═══════════════════════════════════════════════════════════════
+
+  /contracts:
+    get:
+      tags: [Marketplace]
+      operationId: listContracts
+      summary: Listar contratos de acceso del usuario autenticado
+      description: |
+        Devuelve todos los contratos de datos del participante autenticado,
+        tanto los activos (como consumidor) como los que ha publicado (como proveedor).
+        
+        Los contratos siguen el ciclo de vida del Dataspace Protocol (DSP 2024-1):
+        OFFERED → REQUESTED → AGREED → FINALIZED → TERMINATED
+      parameters:
+        - name: role
+          in: query
+          description: Filtrar por rol en el contrato
+          schema:
+            type: string
+            enum: [consumer, provider, all]
+            default: all
+        - name: status
+          in: query
+          description: Filtrar por estado del contrato
+          schema:
+            type: string
+            enum: [OFFERED, REQUESTED, AGREED, FINALIZED, TERMINATED, all]
+            default: all
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        '200':
+          description: Lista de contratos del participante
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractListResponse'
+              example:
+                total: 5
+                page: 1
+                page_size: 20
+                contracts:
+                  - id: "CNT-2025-00341"
+                    dsp_agreement_id: "urn:uuid:a3f8d2e1-94b2-4c7a-b831-2d9e5f0c1a47"
+                    role: "consumer"
+                    status: "FINALIZED"
+                    dataset:
+                      id: "ds-diputacion-bizkaia-datex2"
+                      title: "Sensores de tráfico de la red viaria de Bizkaia — DATEX II"
+                      provider_name: "Diputación Foral de Bizkaia"
+                    agreed_policy_uid: "policy-bizkaia-datex2-v2"
+                    declared_purpose: "analytics"
+                    created_at: "2025-03-15T10:24:00Z"
+                    agreed_at: "2025-03-15T10:25:33Z"
+                    valid_from: "2025-03-15"
+                    valid_until: "2026-03-15"
+                    last_transfer_at: "2025-06-10T07:58:12Z"
+                    transfer_count_30d: 4847
+                    data_volume_mb_30d: 12340.4
+                    access_token_expires_at: "2025-06-10T09:58:12Z"
+                    clearing_house_entries: 4847
+                  - id: "CNT-2025-00189"
+                    dsp_agreement_id: "urn:uuid:b7c4e312-0a1f-4d89-c234-9e8f1b2a3c56"
+                    role: "consumer"
+                    status: "FINALIZED"
+                    dataset:
+                      id: "ds-euskotren-ocupacion-2024"
+                      title: "Ocupación en tiempo real de trenes Euskotren"
+                      provider_name: "Euskotren"
+                    agreed_policy_uid: "policy-euskotren-rt-v1"
+                    declared_purpose: "public_service_improvement"
+                    created_at: "2025-01-20T09:12:00Z"
+                    agreed_at: "2025-01-20T09:13:47Z"
+                    valid_from: "2025-01-20"
+                    valid_until: "2025-12-31"
+                    last_transfer_at: "2025-06-10T08:45:00Z"
+                    transfer_count_30d: 86400
+                    data_volume_mb_30d: 43200.0
+                    access_token_expires_at: "2025-06-10T09:45:00Z"
+                    clearing_house_entries: 86400
+                  - id: "CNT-2025-00412"
+                    dsp_agreement_id: null
+                    role: "consumer"
+                    status: "REQUESTED"
+                    dataset:
+                      id: "ds-caf-telemetria-trenes"
+                      title: "Telemetría de trenes CAF — Flota BT Series"
+                      provider_name: "CAF — Construcciones y Auxiliar de Ferrocarriles"
+                    agreed_policy_uid: null
+                    declared_purpose: "research"
+                    created_at: "2025-06-09T15:34:00Z"
+                    agreed_at: null
+                    valid_from: null
+                    valid_until: null
+                    last_transfer_at: null
+                    transfer_count_30d: 0
+                    data_volume_mb_30d: 0.0
+                    access_token_expires_at: null
+                    clearing_house_entries: 0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags: [Marketplace]
+      operationId: requestContract
+      summary: Solicitar acceso a un dataset (iniciar negociación DSP)
+      description: |
+        Inicia el flujo de negociación de contrato según el Dataspace Protocol (DSP 2024-1).
+        
+        El proceso completo es asíncrono:
+        1. Se crea la solicitud (estado REQUESTED) y se devuelve inmediatamente con 202.
+        2. El conector EDC del consumidor envía la `ContractRequest` al conector del proveedor.
+        3. El proveedor acepta/rechaza automáticamente según su política ODRL.
+        4. El estado se actualiza a AGREED o TERMINATED.
+        5. Si AGREED, se genera el token de transferencia y el estado pasa a FINALIZED.
+        
+        El cliente debe sondear `GET /contracts/{id}` o suscribirse a los webhooks
+        para conocer el resultado de la negociación (tiempo típico: 2–15 segundos).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractRequest'
+            example:
+              dataset_id: "ds-ayuntamiento-bilbao-aparcamientos"
+              declared_purpose: "public_service_improvement"
+              intended_use: "Integración en app MaaS para mostrar disponibilidad de aparcamientos en tiempo real a usuarios de Bilbao. El dato se presentará de forma agregada por zona, sin reventa ni redistribución."
+              organization_context:
+                use_territory: "ES"
+                data_subject_categories: []
+                will_use_for_training: false
+              webhook_url: "https://api.mi-startup-maas.eus/webhooks/contracts"
+              requested_valid_until: "2026-06-10"
+      responses:
+        '202':
+          description: Solicitud de contrato aceptada — negociación DSP iniciada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractNegotiationResponse'
+              example:
+                contract_id: "CNT-2025-00501"
+                status: "REQUESTED"
+                dataset_id: "ds-ayuntamiento-bilbao-aparcamientos"
+                dataset_title: "Disponibilidad de aparcamientos — Ayuntamiento de Bilbao"
+                dsp_negotiation_id: "urn:uuid:f2a1b3c4-d5e6-7f89-0a1b-2c3d4e5f6a7b"
+                declared_purpose: "public_service_improvement"
+                created_at: "2025-06-10T08:47:23Z"
+                estimated_resolution_seconds: 10
+                poll_url: "/v1/contracts/CNT-2025-00501"
+                message: "Negociación DSP iniciada con el conector del proveedor. Consulta poll_url para seguir el estado."
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Ya existe un contrato activo para este dataset y propósito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                error: "contract_already_exists"
+                message: "Ya tienes un contrato FINALIZED para el dataset ds-ayuntamiento-bilbao-aparcamientos con propósito public_service_improvement."
+                existing_contract_id: "CNT-2025-00189"
+                status: 409
+
+  /users/profile:
+    get:
+      tags: [Marketplace]
+      operationId: getUserProfile
+      summary: Perfil del usuario autenticado con permisos y estado de certificación
+      description: |
+        Devuelve el perfil completo del participante autenticado incluyendo:
+        - Datos de identidad verificados (eIDAS / Verifiable Credentials)
+        - Nivel de confianza IDS y estado de certificación
+        - Permisos y roles en la plataforma
+        - Resumen de actividad (contratos activos, volumen de datos)
+        - Estado del conector EDC si está configurado
+      responses:
+        '200':
+          description: Perfil completo del participante
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+              example:
+                participant_id: "did:web:movilidad.upvehu.eus"
+                display_name: "Grupo de Investigación en Movilidad Urbana — UPV/EHU"
+                organization:
+                  legal_name: "Universidad del País Vasco / Euskal Herriko Unibertsitatea"
+                  short_name: "UPV/EHU"
+                  vat_id: "Q4818001I"
+                  country: "ES"
+                  sector: "research"
+                  homepage: "https://movilidad.upvehu.eus"
+                  address: "Barrio Sarriena s/n, 48940 Leioa, Bizkaia"
+                identity:
+                  verified: true
+                  verification_method: "eIDAS_2.0"
+                  vc_credential_id: "urn:uuid:a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                  certificate_fingerprint: "SHA256:4A:F2:01:B3:..."
+                  certificate_valid_until: "2026-03-01"
+                  issuer: "PKI MLC-ITS Euskadi"
+                trust:
+                  level: "IDS_TRUST_PLUS"
+                  level_code: 3
+                  certified_by: "Fraunhofer DAPS + MLC-ITS Euskadi"
+                  certified_since: "2024-09-15"
+                  dat_endpoint: "https://daps.ds4moveus.eus/token"
+                  last_dat_issued_at: "2025-06-10T08:30:00Z"
+                roles:
+                  - role: "data_consumer"
+                    granted_at: "2024-09-15"
+                    granted_by: "MLC-ITS Euskadi Governance"
+                  - role: "catalog_editor"
+                    granted_at: "2024-09-15"
+                    granted_by: "MLC-ITS Euskadi Governance"
+                permissions:
+                  can_access_realtime: true
+                  can_access_historical: true
+                  can_publish_datasets: false
+                  can_manage_users: false
+                  can_view_clearing_house: false
+                  can_access_sandbox: true
+                  max_datasets_per_contract: 10
+                  allowed_purposes:
+                    - analytics
+                    - research
+                    - public_service_improvement
+                edc_connector:
+                  configured: true
+                  connector_url: "https://edc.movilidad.upvehu.eus/api/v1"
+                  status: "online"
+                  last_heartbeat_at: "2025-06-10T08:46:00Z"
+                  version: "0.7.2"
+                activity_summary:
+                  active_contracts: 2
+                  pending_contracts: 1
+                  datasets_accessed_30d: 3
+                  data_volume_gb_30d: 54.2
+                  api_calls_today: 1247
+                  api_calls_limit_daily: 50000
+                  clearing_house_entries_total: 91247
+                onboarding:
+                  status: "complete"
+                  completed_steps:
+                    - step: "identity_verification"
+                      completed_at: "2024-09-14T14:20:00Z"
+                    - step: "daps_certification"
+                      completed_at: "2024-09-15T10:30:00Z"
+                    - step: "edc_connector_setup"
+                      completed_at: "2024-09-15T16:45:00Z"
+                    - step: "first_contract"
+                      completed_at: "2024-09-16T09:12:00Z"
+                  pending_steps: []
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+# ─────────────────────────────────────────────────────────────────────────────
+components:
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT emitido por Keycloak 24 (realm ds4moveus).
+        Claims requeridos: `participant_id`, `trust_level`, `certified_roles`.
+        TTL: 300 segundos. Renovar con el refresh token antes de expirar.
+
+  schemas:
+
+    # ── Catálogo ────────────────────────────────────────────────
+
+    DatasetListResponse:
+      type: object
+      required: [total, page, page_size, items]
+      properties:
+        total:
+          type: integer
+          description: Total de datasets que coinciden con los filtros
+        page:
+          type: integer
+        page_size:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DatasetSummary'
+
+    DatasetSummary:
+      type: object
+      required: [id, title, provider, format, sector, odrl_policy, contract_required]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        provider:
+          $ref: '#/components/schemas/ProviderSummary'
+        format:
+          type: string
+          enum: [GTFS, GTFS-RT, DATEX_II, NeTEx, GBFS, MDS, NGSI-LD, CSV, Parquet]
+        sector:
+          type: string
+        update_frequency_seconds:
+          type: integer
+          nullable: true
+        temporal_coverage:
+          type: object
+          properties:
+            start:
+              type: string
+              format: date
+            end:
+              type: string
+              format: date
+              nullable: true
+        spatial_coverage:
+          $ref: '#/components/schemas/GeoJSON'
+        tags:
+          type: array
+          items:
+            type: string
+        odrl_policy:
+          $ref: '#/components/schemas/OdrlPolicySummary'
+        dcat_metadata:
+          $ref: '#/components/schemas/DcatMetadata'
+        quality_indicators:
+          $ref: '#/components/schemas/QualityIndicators'
+        contract_required:
+          type: boolean
+        preview_available:
+          type: boolean
+
+    DatasetDetail:
+      allOf:
+        - $ref: '#/components/schemas/DatasetSummary'
+        - type: object
+          properties:
+            schema:
+              type: object
+              properties:
+                fields:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/SchemaField'
+            usage_statistics:
+              type: object
+              properties:
+                total_downloads_30d:
+                  type: integer
+                active_contracts:
+                  type: integer
+                avg_response_time_ms:
+                  type: number
+            related_datasets:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  title:
+                    type: string
+
+    DatasetPreview:
+      type: object
+      required: [dataset_id, preview_generated_at, records]
+      properties:
+        dataset_id:
+          type: string
+        dataset_title:
+          type: string
+        preview_generated_at:
+          type: string
+          format: date-time
+        record_count:
+          type: integer
+          maximum: 10
+        is_sample:
+          type: boolean
+        sample_note:
+          type: string
+        schema_fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchemaField'
+        records:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            additionalProperties: true
+
+    ProviderSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        logo_url:
+          type: string
+          format: uri
+          nullable: true
+        trust_level:
+          type: string
+          enum: [BASIC, CERTIFIED, IDS_TRUST_PLUS, GOVERNANCE]
+
+    OdrlPolicySummary:
+      type: object
+      properties:
+        permission:
+          type: array
+          items:
+            type: object
+        prohibition:
+          type: array
+          items:
+            type: object
+        obligation:
+          type: array
+          items:
+            type: object
+
+    DcatMetadata:
+      type: object
+      properties:
+        license:
+          type: string
+          example: "CC-BY-4.0"
+        conforms_to:
+          type: string
+          format: uri
+        issued:
+          type: string
+          format: date-time
+        modified:
+          type: string
+          format: date-time
+        language:
+          type: array
+          items:
+            type: string
+        access_rights:
+          type: string
+          enum: [public, restricted, private]
+
+    QualityIndicators:
+      type: object
+      properties:
+        completeness:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Ratio de campos no nulos sobre total esperado
+        accuracy:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Ratio de valores dentro de rangos válidos
+        timeliness:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Ratio de actualizaciones recibidas en el plazo esperado
+        sla_uptime:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Disponibilidad del feed en los últimos 30 días
+
+    SchemaField:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        unit:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        nullable:
+          type: boolean
+        sensitive:
+          type: boolean
+          default: false
+
+    GeoJSON:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [Point, LineString, Polygon, MultiPoint, MultiPolygon]
+        coordinates:
+          type: array
+
+    # ── Métricas ────────────────────────────────────────────────
+
+    TrafficMetrics:
+      type: object
+      properties:
+        generated_at:
+          type: string
+          format: date-time
+        territory:
+          type: string
+        data_freshness_seconds:
+          type: integer
+        summary:
+          type: object
+          properties:
+            congestion_index:
+              type: number
+              minimum: 0
+              maximum: 1
+            congestion_label:
+              type: string
+              enum: [Fluido, Moderado, Denso, Muy_congestionado, Cortado]
+            total_vehicles_per_hour:
+              type: integer
+            avg_speed_kmh:
+              type: number
+            incident_count_active:
+              type: integer
+            public_transport_on_time_pct:
+              type: number
+        road_segments:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoadSegment'
+        public_transport:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicTransportLine'
+
+    RoadSegment:
+      type: object
+      properties:
+        segment_id:
+          type: string
+        name:
+          type: string
+        from_point:
+          type: string
+        to_point:
+          type: string
+        direction:
+          type: string
+        current_speed_kmh:
+          type: number
+        free_flow_speed_kmh:
+          type: number
+        congestion_ratio:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: "0 = fluido, 1 = completamente parado"
+        status:
+          type: string
+          enum: [fluido, moderado, denso, congestionado, muy_congestionado, cortado]
+        vehicle_flow_per_hour:
+          type: integer
+        incident:
+          nullable: true
+          type: object
+        coordinates:
+          $ref: '#/components/schemas/GeoJSON'
+
+    PublicTransportLine:
+      type: object
+      properties:
+        operator:
+          type: string
+        line:
+          type: string
+        status:
+          type: string
+          enum: [en_hora, leve_retraso, gran_retraso, cancelado, sin_datos]
+        avg_delay_minutes:
+          type: number
+        vehicles_in_service:
+          type: integer
+        next_departure:
+          type: object
+          additionalProperties: true
+
+    EmissionsMetrics:
+      type: object
+      properties:
+        territory:
+          type: string
+        granularity:
+          type: string
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        generated_at:
+          type: string
+          format: date-time
+        summary:
+          type: object
+          properties:
+            total_co2_tons:
+              type: number
+            avg_daily_co2_tons:
+              type: number
+            co2_per_km_road_gkm:
+              type: number
+            public_transport_avoided_tons:
+              type: number
+            vs_same_period_last_year:
+              type: object
+              properties:
+                change_pct:
+                  type: number
+                baseline_co2_tons:
+                  type: number
+        series:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmissionDataPoint'
+        hotspots:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmissionHotspot'
+
+    EmissionDataPoint:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        road_co2_tons:
+          type: number
+        rail_co2_tons:
+          type: number
+        bus_co2_tons:
+          type: number
+        total_co2_tons:
+          type: number
+        avg_speed_kmh:
+          type: number
+        modal_split:
+          type: object
+          properties:
+            private_vehicle_pct:
+              type: number
+            public_transport_pct:
+              type: number
+            active_mobility_pct:
+              type: number
+
+    EmissionHotspot:
+      type: object
+      properties:
+        location:
+          type: string
+        coordinates:
+          type: array
+          items:
+            type: number
+        daily_avg_co2_tons:
+          type: number
+        vehicle_flow_per_hour:
+          type: integer
+        bottleneck:
+          type: boolean
+
+    IncidentsList:
+      type: object
+      properties:
+        generated_at:
+          type: string
+          format: date-time
+        territory:
+          type: string
+        active_count:
+          type: integer
+        forecast_count:
+          type: integer
+        incidents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Incident'
+
+    Incident:
+      type: object
+      required: [id, type, severity, status, title, road]
+      properties:
+        id:
+          type: string
+          pattern: '^INC-\d{4}-\d{2}-\d{2}-\d{4}$'
+        type:
+          type: string
+          enum: [accidente, obras, evento, meteorologia, averia, corte]
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+        status:
+          type: string
+          enum: [active, forecast, resolved]
+        title:
+          type: string
+        description:
+          type: string
+        road:
+          type: string
+        pk_start:
+          type: string
+          nullable: true
+        pk_end:
+          type: string
+          nullable: true
+        location_text:
+          type: string
+        coordinates:
+          $ref: '#/components/schemas/GeoJSON'
+        direction:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        estimated_clearance_at:
+          type: string
+          format: date-time
+          nullable: true
+        delay_minutes_estimated:
+          type: integer
+        lanes_closed:
+          type: integer
+        lanes_total:
+          type: integer
+        source:
+          type: string
+        alternative_routes:
+          type: array
+          items:
+            type: object
+            properties:
+              description:
+                type: string
+              extra_minutes:
+                type: integer
+
+    # ── Marketplace ─────────────────────────────────────────────
+
+    ContractListResponse:
+      type: object
+      properties:
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        contracts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContractSummary'
+
+    ContractSummary:
+      type: object
+      required: [id, status, dataset, role]
+      properties:
+        id:
+          type: string
+          pattern: '^CNT-\d{4}-\d{5}$'
+        dsp_agreement_id:
+          type: string
+          nullable: true
+          description: URN del acuerdo en el Dataspace Protocol
+        role:
+          type: string
+          enum: [consumer, provider]
+        status:
+          type: string
+          enum: [OFFERED, REQUESTED, AGREED, FINALIZED, TERMINATED]
+        dataset:
+          type: object
+          properties:
+            id:
+              type: string
+            title:
+              type: string
+            provider_name:
+              type: string
+        agreed_policy_uid:
+          type: string
+          nullable: true
+        declared_purpose:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        agreed_at:
+          type: string
+          format: date-time
+          nullable: true
+        valid_from:
+          type: string
+          format: date
+          nullable: true
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+        last_transfer_at:
+          type: string
+          format: date-time
+          nullable: true
+        transfer_count_30d:
+          type: integer
+        data_volume_mb_30d:
+          type: number
+        access_token_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        clearing_house_entries:
+          type: integer
+
+    ContractRequest:
+      type: object
+      required: [dataset_id, declared_purpose, intended_use]
+      properties:
+        dataset_id:
+          type: string
+          description: ID del dataset en el catálogo DCAT-AP
+        declared_purpose:
+          type: string
+          enum: [analytics, research, public_service_improvement, traffic_management, urban_planning, commercial_resale]
+          description: Propósito declarado que se evaluará contra la política ODRL del dataset
+        intended_use:
+          type: string
+          maxLength: 2000
+          description: Descripción en lenguaje natural del uso previsto (para auditoría)
+        organization_context:
+          type: object
+          properties:
+            use_territory:
+              type: string
+              description: Código ISO 3166-1 alpha-2 del territorio de uso
+            data_subject_categories:
+              type: array
+              items:
+                type: string
+            will_use_for_training:
+              type: boolean
+        webhook_url:
+          type: string
+          format: uri
+          nullable: true
+          description: URL para recibir el resultado de la negociación por push
+        requested_valid_until:
+          type: string
+          format: date
+          nullable: true
+
+    ContractNegotiationResponse:
+      type: object
+      properties:
+        contract_id:
+          type: string
+        status:
+          type: string
+        dataset_id:
+          type: string
+        dataset_title:
+          type: string
+        dsp_negotiation_id:
+          type: string
+        declared_purpose:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        estimated_resolution_seconds:
+          type: integer
+        poll_url:
+          type: string
+        message:
+          type: string
+
+    UserProfile:
+      type: object
+      properties:
+        participant_id:
+          type: string
+          description: DID (Decentralized Identifier) del participante
+        display_name:
+          type: string
+        organization:
+          type: object
+          properties:
+            legal_name:
+              type: string
+            short_name:
+              type: string
+            vat_id:
+              type: string
+            country:
+              type: string
+            sector:
+              type: string
+            homepage:
+              type: string
+              format: uri
+            address:
+              type: string
+        identity:
+          type: object
+          properties:
+            verified:
+              type: boolean
+            verification_method:
+              type: string
+            vc_credential_id:
+              type: string
+            certificate_fingerprint:
+              type: string
+            certificate_valid_until:
+              type: string
+              format: date
+            issuer:
+              type: string
+        trust:
+          type: object
+          properties:
+            level:
+              type: string
+              enum: [BASIC, CERTIFIED, IDS_TRUST_PLUS, GOVERNANCE]
+            level_code:
+              type: integer
+              minimum: 1
+              maximum: 4
+            certified_by:
+              type: string
+            certified_since:
+              type: string
+              format: date
+            dat_endpoint:
+              type: string
+              format: uri
+            last_dat_issued_at:
+              type: string
+              format: date-time
+        roles:
+          type: array
+          items:
+            type: object
+            properties:
+              role:
+                type: string
+              granted_at:
+                type: string
+                format: date
+              granted_by:
+                type: string
+        permissions:
+          type: object
+          properties:
+            can_access_realtime:
+              type: boolean
+            can_access_historical:
+              type: boolean
+            can_publish_datasets:
+              type: boolean
+            can_manage_users:
+              type: boolean
+            can_view_clearing_house:
+              type: boolean
+            can_access_sandbox:
+              type: boolean
+            max_datasets_per_contract:
+              type: integer
+            allowed_purposes:
+              type: array
+              items:
+                type: string
+        edc_connector:
+          type: object
+          properties:
+            configured:
+              type: boolean
+            connector_url:
+              type: string
+              format: uri
+              nullable: true
+            status:
+              type: string
+              enum: [online, offline, degraded, not_configured]
+            last_heartbeat_at:
+              type: string
+              format: date-time
+              nullable: true
+            version:
+              type: string
+              nullable: true
+        activity_summary:
+          type: object
+          properties:
+            active_contracts:
+              type: integer
+            pending_contracts:
+              type: integer
+            datasets_accessed_30d:
+              type: integer
+            data_volume_gb_30d:
+              type: number
+            api_calls_today:
+              type: integer
+            api_calls_limit_daily:
+              type: integer
+            clearing_house_entries_total:
+              type: integer
+        onboarding:
+          type: object
+          properties:
+            status:
+              type: string
+              enum: [pending, in_progress, complete]
+            completed_steps:
+              type: array
+              items:
+                type: object
+            pending_steps:
+              type: array
+              items:
+                type: object
+
+    # ── Errores ─────────────────────────────────────────────────
+
+    ApiError:
+      type: object
+      required: [error, message, status]
+      properties:
+        error:
+          type: string
+          description: Código de error en snake_case
+          example: "odrl_violation"
+        message:
+          type: string
+          description: Descripción legible del error
+        status:
+          type: integer
+          description: HTTP status code
+        details:
+          type: object
+          additionalProperties: true
+          nullable: true
+        request_id:
+          type: string
+          description: ID de la petición para trazabilidad en logs
+
+  responses:
+    BadRequest:
+      description: Parámetros de la petición inválidos
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error: "invalid_parameter"
+            message: "El parámetro 'geo_bbox' debe tener formato minLon,minLat,maxLon,maxLat."
+            status: 400
+            request_id: "req-a1b2c3d4"
+
+    Unauthorized:
+      description: Token JWT ausente, expirado o inválido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error: "token_expired"
+            message: "El Bearer Token ha expirado. Renuévalo en el endpoint /token de Keycloak."
+            status: 401
+            request_id: "req-b2c3d4e5"
+
+    Forbidden:
+      description: Sin permisos para esta operación (ODRL violation o trust level insuficiente)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error: "odrl_violation"
+            message: "La política del proveedor no permite el propósito 'commercial_resale' para este dataset."
+            status: 403
+            details:
+              policy_id: "policy-bizkaia-datex2-v2"
+              violated_rule: "prohibition[action=odrl:sell]"
+            request_id: "req-c3d4e5f6"
+
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error: "dataset_not_found"
+            message: "No existe un dataset con id 'ds-inexistente' en el catálogo."
+            status: 404
+            request_id: "req-d4e5f6g7"
+
+    TooManyRequests:
+      description: Límite de rate excedido
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+          description: Segundos hasta que se restablece el límite
+        X-RateLimit-Limit:
+          schema:
+            type: integer
+        X-RateLimit-Remaining:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error: "rate_limit_exceeded"
+            message: "Has superado el límite de 1000 peticiones/hora. Reinténtalo en 312 segundos."
+            status: 429
+            request_id: "req-e5f6g7h8"
+
+    ServiceUnavailable:
+      description: El feed del proveedor no está disponible temporalmente
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error: "provider_feed_unavailable"
+            message: "El feed de Bilbobus no está respondiendo. Última actualización hace 187 segundos. Reinténtalo más tarde."
+            status: 503
+            details:
+              last_successful_update: "2025-06-10T08:44:13Z"
+              provider_id: "bilbobus"
+            request_id: "req-f6g7h8i9"

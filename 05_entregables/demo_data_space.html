@@ -1,0 +1,956 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo Data Space C-ITS/V2X</title>
+  <style>
+    :root {
+      --bg: #eef5fa;
+      --surface: #ffffff;
+      --ink: #0b1f35;
+      --muted: #607286;
+      --line: #d3dfeb;
+      --brand: #005f9e;
+      --brand-2: #008bbd;
+      --brand-soft: #e7f4fb;
+      --navy: #0b2545;
+      --red: #b23a48;
+      --red-soft: #fff0f2;
+      --green: #2f7d4f;
+      --green-soft: #edf7f0;
+      --amber: #a86f12;
+      --amber-soft: #fff6e6;
+      --steel: #415466;
+      --shadow: 0 14px 34px rgba(18, 35, 54, .10);
+      --shadow-soft: 0 8px 22px rgba(18, 35, 54, .07);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background:
+        linear-gradient(180deg, rgba(0,95,158,.11), transparent 300px),
+        var(--bg);
+      color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.45;
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    .app { min-height: 100vh; }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255,255,255,.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(214,224,232,.95);
+      box-shadow: 0 10px 28px rgba(16, 38, 59, .08);
+    }
+
+    .header-inner {
+      width: min(100% - 48px, 1680px);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(240px, 300px) minmax(620px, 1fr) minmax(330px, auto);
+      gap: 26px;
+      align-items: center;
+      padding: 14px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      box-shadow: 0 10px 22px rgba(0,91,102,.24);
+      flex: 0 0 auto;
+    }
+
+    .brand small {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .brand strong {
+      display: block;
+      font-size: 18px;
+      line-height: 1.08;
+      letter-spacing: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    nav {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-evenly;
+      flex-wrap: nowrap;
+    }
+
+    .nav-button {
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--steel);
+      padding: 9px 13px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      min-height: 38px;
+      transition: background .16s ease, color .16s ease, border-color .16s ease, transform .16s ease;
+    }
+
+    .nav-button .icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #e8eef2;
+      color: var(--brand);
+      display: inline-grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex: 0 0 auto;
+    }
+
+    .nav-button.active {
+      background: var(--brand-soft);
+      color: var(--brand);
+      border-color: rgba(0,91,102,.20);
+      box-shadow: inset 0 0 0 1px rgba(0,91,102,.04);
+    }
+
+    .nav-button:hover {
+      background: #eef7fd;
+      color: var(--brand);
+      transform: translateY(-1px);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    main {
+      width: min(100% - 48px, 1280px);
+      margin: 0 auto;
+      padding: 26px 0 38px;
+      min-width: 0;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: end;
+      margin-bottom: 20px;
+      padding: 20px 22px;
+      border: 1px solid rgba(214,224,232,.9);
+      border-radius: 10px;
+      background: linear-gradient(135deg, #ffffff, #f6fbfb);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .demo-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 26px;
+      border-radius: 999px;
+      padding: 4px 10px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .03em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 32px;
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      max-width: 870px;
+    }
+
+    .side-note {
+      color: var(--muted);
+      font-size: 12px;
+      max-width: 280px;
+      text-align: right;
+    }
+
+    .status-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 15px;
+      box-shadow: var(--shadow-soft);
+      transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+    }
+
+    .metric:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow);
+      border-color: rgba(0,91,102,.24);
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 25px;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .field, select, input, textarea {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 7px;
+      padding: 10px 11px;
+      color: var(--ink);
+      transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+
+    .field:hover, select:hover, input:hover, textarea:hover {
+      border-color: rgba(0,91,102,.35);
+    }
+
+    .field:focus, select:focus, input:focus, textarea:focus {
+      border-color: var(--brand-2);
+      box-shadow: 0 0 0 3px rgba(0,140,149,.14);
+      outline: none;
+    }
+
+    .field { min-width: 260px; }
+
+    .button {
+      border: 1px solid var(--brand);
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      color: #fff;
+      border-radius: 7px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 800;
+      box-shadow: 0 8px 18px rgba(0,91,102,.18);
+      transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease;
+    }
+
+    .button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px rgba(0,91,102,.24);
+    }
+
+    .button.secondary {
+      background: #fff;
+      color: var(--brand);
+      box-shadow: none;
+    }
+
+    .button.secondary:hover {
+      background: var(--brand-soft);
+      box-shadow: 0 8px 18px rgba(0,91,102,.10);
+    }
+
+    .button.danger {
+      background: var(--red);
+      border-color: var(--red);
+      box-shadow: 0 8px 18px rgba(178,58,72,.18);
+    }
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .dataset {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 18px;
+      box-shadow: var(--shadow-soft);
+      min-height: 248px;
+      display: grid;
+      gap: 12px;
+      transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+    }
+
+    .dataset:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow);
+      border-color: rgba(0,91,102,.24);
+    }
+
+    .dataset header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .dataset h2 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .dataset p { margin: 0; color: var(--muted); }
+
+    .badge-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #edf1f5;
+      color: var(--steel);
+      white-space: nowrap;
+    }
+
+    .badge.teal { background: var(--brand-soft); color: var(--brand); }
+    .badge.green { background: var(--green-soft); color: var(--green); }
+    .badge.amber { background: var(--amber-soft); color: var(--amber); }
+    .badge.red { background: var(--red-soft); color: var(--red); }
+
+    .dataset-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+      font-size: 13px;
+    }
+
+    .dataset-meta span { color: var(--muted); display: block; }
+    .dataset-meta strong { display: block; margin-top: 2px; }
+
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(320px, .9fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 18px;
+      box-shadow: var(--shadow-soft);
+      transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+    }
+
+    .box:hover {
+      box-shadow: var(--shadow);
+      border-color: rgba(0,91,102,.18);
+    }
+
+    .box h2, .box h3 { margin-top: 0; letter-spacing: 0; }
+    .box h2 { font-size: 22px; }
+    .box h3 { font-size: 16px; margin-bottom: 8px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      padding: 10px 8px;
+      vertical-align: top;
+    }
+
+    tbody tr:hover td {
+      background: #f8fbfc;
+    }
+
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+
+    .policy-list {
+      display: grid;
+      gap: 8px;
+      margin: 12px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .policy-list li {
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--brand);
+      border-radius: 6px;
+      padding: 10px;
+      background: #fbfcfd;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .form-grid label { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
+    .form-grid textarea { grid-column: 1 / -1; min-height: 92px; resize: vertical; }
+
+    .decision {
+      margin-top: 16px;
+      border-radius: 8px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      background: #fbfcfd;
+    }
+
+    .decision.ok { border-color: #acd5ba; background: var(--green-soft); }
+    .decision.no { border-color: #e6a8b0; background: var(--red-soft); }
+
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .step {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      min-height: 130px;
+      position: relative;
+      box-shadow: var(--shadow);
+    }
+
+    .step::after {
+      content: ">";
+      position: absolute;
+      right: -10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--brand);
+      font-weight: 700;
+    }
+
+    .step:last-child::after { display: none; }
+    .step span { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+    .step strong { display: block; margin: 8px 0; }
+    .step p { margin: 0; color: var(--muted); font-size: 13px; }
+
+    .log {
+      background: #111c26;
+      color: #d9f2ef;
+      border-radius: 8px;
+      padding: 14px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 13px;
+      min-height: 170px;
+      white-space: pre-wrap;
+      overflow: auto;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .chart-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .bar {
+      display: grid;
+      grid-template-columns: 90px minmax(0, 1fr) 54px;
+      gap: 10px;
+      align-items: center;
+      margin: 10px 0;
+      font-size: 14px;
+    }
+
+    .bar-track { height: 12px; background: #edf1f5; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--brand); border-radius: 999px; }
+
+    .map {
+      min-height: 260px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background:
+        linear-gradient(90deg, rgba(10,107,112,.10) 1px, transparent 1px),
+        linear-gradient(rgba(10,107,112,.10) 1px, transparent 1px),
+        #f8fbfb;
+      background-size: 36px 36px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .map-point {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--red);
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 2px rgba(178,58,72,.25);
+    }
+
+    .map-label {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      background: rgba(255,255,255,.9);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+
+    .button-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .rules-table td:last-child { font-weight: 700; }
+    .rule-ok { color: var(--green); }
+    .rule-no { color: var(--red); }
+
+    .contract-card {
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--brand);
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+      background: #fbfcfd;
+    }
+
+    .contract-card h3 { margin: 0 0 10px; }
+
+    .quality-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .quality-item {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 10px;
+      background: #fbfcfd;
+    }
+
+    .quality-item span { display: block; color: var(--muted); font-size: 12px; }
+    .quality-item strong { display: block; margin-top: 4px; font-size: 18px; }
+
+    .risk-card {
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 12px;
+      background: var(--amber-soft);
+      border: 1px solid #e8c77f;
+      color: #684606;
+    }
+
+    .publish-note {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fbfcfd;
+    }
+
+    .policy-list + .button-row,
+    p + .button-row,
+    form + .button-row {
+      margin-top: 16px;
+    }
+
+    .button-row + h3 {
+      margin-top: 28px;
+    }
+
+    .box .button-row {
+      justify-content: flex-start;
+    }
+
+    .header-actions.button-row,
+    .header-actions {
+      margin-top: 0;
+      justify-content: flex-end;
+    }
+
+    @media (max-width: 1320px) {
+      .header-inner {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      nav {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+      }
+
+      .header-actions {
+        justify-content: flex-start;
+      }
+    }
+    @media (max-width: 980px) {
+      .header-inner { grid-template-columns: 1fr; align-items: stretch; }
+      nav { justify-content: flex-start; }
+      .header-actions { justify-content: flex-start; }
+      .hero { grid-template-columns: 1fr; }
+      .side-note { max-width: none; text-align: left; }
+      .status-strip, .dashboard-grid, .catalog-grid, .chart-row, .split, .pipeline { grid-template-columns: 1fr; }
+      .step::after { display: none; }
+      main { width: min(100% - 24px, 1280px); padding: 18px 0 30px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-mark">DS</div>
+          <div>
+            <small>Demo visual</small>
+            <strong>Data Space C-ITS/V2X</strong>
+          </div>
+        </div>
+        <nav aria-label="Vistas de la demo">
+          <button class="nav-button active" data-panel="catalog"><span class="icon">C</span>Catálogo</button>
+          <button class="nav-button" data-panel="detail"><span class="icon">D</span>Dataset</button>
+          <button class="nav-button" data-panel="access"><span class="icon">A</span>Acceso</button>
+          <button class="nav-button" data-panel="publish"><span class="icon">N</span>Publicar</button>
+          <button class="nav-button" data-panel="pipeline"><span class="icon">P</span>Pipeline</button>
+          <button class="nav-button" data-panel="dashboard"><span class="icon">K</span>Indicadores</button>
+        </nav>
+        <div class="header-actions">
+          <button class="button" id="guidedDemo">Demo guiada</button>
+          <button class="button secondary" id="exportEvidence">Exportar evidencia</button>
+          <button class="button secondary" id="resetDemo">Reiniciar</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <span class="demo-label">Prototipo sin BBDD real</span>
+          <h1>Simulador de espacio de datos para capturas C-ITS/V2X</h1>
+          <p class="subtitle">Flujo completo de descubrimiento, política de uso, publicación de datasets, solicitud de acceso, transformación PCAP y explotación de indicadores.</p>
+        </div>
+        <p class="side-note">Demo estática con datos simulados. No conecta con la BBDD real ni ejecuta ingestas reales.</p>
+      </section>
+      <section class="status-strip" aria-label="Resumen de la demo">
+        <div class="metric"><span>Datasets catalogados</span><strong id="metricDatasets">4</strong></div>
+        <div class="metric"><span>Solicitudes simuladas</span><strong id="metricRequests">0</strong></div>
+        <div class="metric"><span>Pipeline</span><strong id="metricPipeline">Listo</strong></div>
+        <div class="metric"><span>Calidad media</span><strong>94%</strong></div>
+      </section>
+      <section class="panel active" id="catalog">
+        <div class="toolbar">
+          <div class="filters">
+            <input class="field" id="search" type="search" placeholder="Buscar dataset">
+            <select id="sectorFilter" aria-label="Filtrar por sector">
+              <option value="all">Todos los sectores</option>
+              <option value="cits">C-ITS/V2X</option>
+              <option value="quality">Calidad</option>
+              <option value="geo">Geográfico</option>
+            </select>
+            <select id="accessFilter" aria-label="Filtrar por acceso">
+              <option value="all">Todos los accesos</option>
+              <option value="open">Abierto agregado</option>
+              <option value="restricted">Restringido</option>
+              <option value="controlled">Controlado</option>
+            </select>
+          </div>
+          <button class="button" id="selectRecommended">Seleccionar dataset recomendado</button>
+        </div>
+        <div class="catalog-grid" id="catalogGrid"></div>
+      </section>
+
+      <section class="panel" id="detail">
+        <div class="split">
+          <article class="box">
+            <h2 id="detailTitle">Dataset</h2>
+            <p id="detailDescription"></p>
+            <div class="badge-row" id="detailBadges"></div>
+            <h3>Metadatos tipo DCAT-AP</h3>
+            <table>
+              <tbody id="metadataTable"></tbody>
+            </table>
+          </article>
+          <aside class="box" style="position: static; height: auto; color: var(--ink); background: var(--surface); padding: 18px;">
+            <h3>Política de uso simulada</h3>
+            <ul class="policy-list" id="policyList"></ul>
+            <div class="button-row"><button class="button" id="goAccess">Solicitar acceso</button><button class="button secondary" id="downloadSample">Descargar muestra</button></div>
+                      <h3>Calidad y riesgo</h3>
+            <div class="quality-grid" id="qualityGrid"></div>
+            <div class="risk-card" id="riskCard"></div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="panel" id="access">
+        <div class="split">
+          <article class="box">
+            <h2>Solicitud de acceso</h2>
+            <form id="accessForm">
+              <div class="form-grid">
+                <label>Dataset
+                  <select id="requestDataset"></select>
+                </label>
+                <label>Rol del consumidor
+                  <select id="requestRole">
+                    <option value="administracion">Administración pública</option>
+                    <option value="operador">Operador de movilidad</option>
+                    <option value="integrador">Integrador tecnológico</option>
+                    <option value="investigacion">Investigación/formación</option>
+                    <option value="comercial">Uso comercial no validado</option>
+                  </select>
+                </label>
+                <label>Duración
+                  <select id="requestDuration">
+                    <option value="7">7 días</option>
+                    <option value="30">30 días</option>
+                    <option value="90">90 días</option>
+                    <option value="365">1 año</option>
+                  </select>
+                </label>
+                <label>Nivel solicitado
+                  <select id="requestLevel">
+                    <option value="aggregated">Derivados agregados</option>
+                    <option value="structured">Datos estructurados</option>
+                    <option value="raw">PCAP completo</option>
+                  </select>
+                </label>
+                <label>Propósito declarado
+                  <textarea id="requestPurpose">Validación técnica de infraestructura C-ITS/V2X y análisis de calidad de comunicaciones.</textarea>
+                </label>
+              </div>
+              <button class="button" type="submit">Evaluar política</button>
+            </form>
+                        <div class="decision" id="decisionBox">Pendiente de evaluación.</div>
+            <h3>Reglas evaluadas</h3>
+            <table class="rules-table">
+              <tbody id="rulesTable"><tr><td>Sin evaluación todavía</td><td>-</td></tr></tbody>
+            </table>
+            <div class="contract-card" id="contractCard">
+              <h3>Contrato simulado</h3>
+              <p>Se generará cuando una solicitud sea aprobada.</p>
+            </div>
+          </article>
+          <article class="box">
+            <h2>Trazabilidad</h2>
+            <table>
+              <tbody>
+                <tr><th>Identidad</th><td>JWT simulado emitido por Keycloak</td></tr>
+                <tr><th>Conector</th><td>DAT simulado para intercambio EDC</td></tr>
+                <tr><th>Política</th><td>Reglas ODRL evaluadas por motor OPA simulado</td></tr>
+                <tr><th>Registro</th><td>Solicitud, decisión y motivo quedan registrados en la demo</td></tr>
+              </tbody>
+            </table>
+            <div class="log" id="auditLog">[audit] Esperando solicitud de acceso...</div>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel" id="publish">
+        <div class="split">
+          <article class="box">
+            <h2>Publicar nuevo dataset</h2>
+            <p>Simula el rol proveedor. El dataset se añade al catálogo y queda guardado en el navegador mediante localStorage.</p>
+            <form id="publishForm">
+              <div class="form-grid">
+                <label>Título
+                  <input id="publishTitle" required value="Dataset piloto RSU Bilbao">
+                </label>
+                <label>Proveedor
+                  <input id="publishProvider" required value="Proveedor demo C-ITS">
+                </label>
+                <label>Sector
+                  <select id="publishSector">
+                    <option value="cits">C-ITS/V2X</option>
+                    <option value="quality">Calidad</option>
+                    <option value="geo">Geográfico</option>
+                  </select>
+                </label>
+                <label>Acceso
+                  <select id="publishAccess">
+                    <option value="controlled">Controlado</option>
+                    <option value="restricted">Restringido</option>
+                    <option value="open">Abierto agregado</option>
+                  </select>
+                </label>
+                <label>Formato
+                  <input id="publishFormat" required value="NDJSON / PostgreSQL">
+                </label>
+                <label>Cobertura
+                  <input id="publishCoverage" required value="Bilbao · corredor urbano">
+                </label>
+                <label>Sensibilidad
+                  <select id="publishSensitivity">
+                    <option>Media</option>
+                    <option>Alta</option>
+                    <option>Baja</option>
+                  </select>
+                </label>
+                <label>Calidad estimada
+                  <input id="publishQuality" required value="90%">
+                </label>
+                <label>Descripción
+                  <textarea id="publishDescription" required>Dataset derivado de capturas C-ITS/V2X para validar comunicaciones e indicadores de movilidad conectada.</textarea>
+                </label>
+              </div>
+              <button class="button" type="submit">Publicar en catálogo</button>
+            </form>
+            <div class="publish-note" id="publishResult">Pendiente de publicación.</div>
+          </article>
+          <article class="box">
+            <h2>Datasets publicados en esta sesión</h2>
+            <table>
+              <tbody id="publishedTable"><tr><td>No hay datasets añadidos todavía.</td></tr></tbody>
+            </table>
+            <button class="button danger" id="clearPublished">Limpiar datasets añadidos</button>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel" id="pipeline">
+        <div class="box">
+          <h2>Pipeline técnico simulado</h2>
+          <p>La demo representa el flujo de los repos de transformación e ingesta sin ejecutar procesos reales ni escribir en la base de datos de producción.</p>
+        </div>
+        <div class="pipeline">
+          <div class="step"><span>01</span><strong>Descarga</strong><p>Referencia a API y capturas PCAP/PCAPNG.</p></div>
+          <div class="step"><span>02</span><strong>pcap2db</strong><p>Extracción técnica de mensajes y campos relevantes.</p></div>
+          <div class="step"><span>03</span><strong>NDJSON</strong><p>Salida intermedia estructurada y trazable.</p></div>
+          <div class="step"><span>04</span><strong>PostgreSQL simulado</strong><p>Modelo analítico sin conexión a la BBDD real.</p></div>
+          <div class="step"><span>05</span><strong>Indicadores</strong><p>Vistas, métricas y evidencias para movilidad.</p></div>
+        </div>
+        <div class="split">
+          <article class="box">
+            <h2>Ejecución mock</h2>
+            <button class="button" id="runPipeline">Ejecutar simulación</button>
+            <button class="button secondary" id="clearPipeline">Limpiar log</button>
+          </article>
+          <article class="box">
+            <h2>Log</h2>
+            <div class="log" id="pipelineLog">[pipeline] Listo para simular transformación.</div>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel" id="dashboard">
+        <div class="dashboard-grid">
+          <div class="metric"><span>Mensajes procesados</span><strong id="messagesMetric">128.430</strong></div>
+          <div class="metric"><span>Estaciones detectadas</span><strong>42</strong></div>
+          <div class="metric"><span>Eventos geográficos</span><strong>317</strong></div>
+          <div class="metric"><span>Errores parsing</span><strong>0,8%</strong></div>
+        </div>
+        <div class="chart-row">
+          <article class="box">
+            <h2>Tipos de mensaje</h2>
+            <div class="bar"><span>CAM</span><div class="bar-track"><div class="bar-fill" style="width: 76%"></div></div><strong>76%</strong></div>
+            <div class="bar"><span>DENM</span><div class="bar-track"><div class="bar-fill" style="width: 14%; background: var(--red)"></div></div><strong>14%</strong></div>
+            <div class="bar"><span>SPATEM</span><div class="bar-track"><div class="bar-fill" style="width: 7%; background: var(--amber)"></div></div><strong>7%</strong></div>
+            <div class="bar"><span>MAPEM</span><div class="bar-track"><div class="bar-fill" style="width: 3%; background: var(--green)"></div></div><strong>3%</strong></div>
+          </article>
+          <article class="box">
+            <h2>Eventos detectados</h2>
+            <div class="map" aria-label="Mapa simulado de eventos">
+              <span class="map-point" style="left: 22%; top: 36%"></span>
+              <span class="map-point" style="left: 51%; top: 48%; background: var(--brand)"></span>
+              <span class="map-point" style="left: 72%; top: 28%; background: var(--amber)"></span>
+              <span class="map-point" style="left: 38%; top: 67%; background: var(--green)"></span>
+              <span class="map-label">Vista simulada · Euskadi</span>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="demo_data_space.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+

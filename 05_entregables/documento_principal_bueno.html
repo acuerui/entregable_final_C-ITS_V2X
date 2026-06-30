@@ -1,0 +1,749 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data Space para observabilidad y explotación de datos C-ITS/V2X</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #5a6475;
+      --line: #d9dee8;
+      --accent: #0b6b71;
+      --accent-soft: #e8f4f3;
+      --paper: #ffffff;
+      --bg: #f4f6f8;
+    }
+
+    @page {
+      size: A4;
+      margin: 22mm 18mm 20mm;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 11.5pt;
+      line-height: 1.55;
+    }
+
+    main {
+      width: min(100%, 960px);
+      margin: 32px auto;
+      background: var(--paper);
+      padding: 52px 64px;
+      box-shadow: 0 18px 45px rgba(23, 32, 51, 0.12);
+    }
+
+    header {
+      border-bottom: 3px solid var(--accent);
+      padding-bottom: 28px;
+      margin-bottom: 34px;
+    }
+
+    .programa {
+      margin: 0 0 18px;
+      color: var(--accent);
+      font-size: 10pt;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0 0 20px;
+      font-size: 26pt;
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 24px;
+      margin-top: 22px;
+      color: var(--muted);
+      font-size: 10.5pt;
+    }
+
+    .meta strong {
+      color: var(--ink);
+    }
+
+    .callout {
+      margin: 24px 0;
+      padding: 16px 18px;
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+    }
+
+    h2 {
+      margin: 34px 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+      color: var(--accent);
+      font-size: 18pt;
+      line-height: 1.25;
+      letter-spacing: 0;
+      break-after: avoid;
+    }
+
+    h3 {
+      margin: 24px 0 8px;
+      font-size: 13.5pt;
+      line-height: 1.3;
+      break-after: avoid;
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    ul, ol {
+      margin: 8px 0 16px 22px;
+      padding: 0;
+    }
+
+    li {
+      margin: 4px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 20px;
+      font-size: 10.3pt;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      vertical-align: top;
+    }
+
+    th {
+      background: #eef2f5;
+      text-align: left;
+    }
+
+    code {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 0.92em;
+      background: #eef2f5;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin: 16px 0 20px;
+      font-size: 9.6pt;
+    }
+
+    .flow div {
+      padding: 10px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      text-align: center;
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .page-break {
+      break-before: page;
+    }
+
+    footer {
+      margin-top: 36px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 9.5pt;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+
+      main {
+        width: auto;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="programa">Programa Ejecutivo en Data Spaces para la Movilidad Inteligente y Conectada</p>
+      <h1>Data Space para observabilidad y explotación de datos C-ITS/V2X a partir de capturas PCAP</h1>
+      <div class="meta">
+        <div><strong>Alumno:</strong> Álex Cue Ruiz</div>
+        <div><strong>Versión:</strong> Versión final</div>
+        <div><strong>Formato:</strong> Documento principal HTML</div>
+        <div><strong>Fecha:</strong> 30/06/2026</div>
+      </div>
+    </header>
+
+    <section id="resumen-ejecutivo">
+      <h2>1. Resumen ejecutivo</h2>
+      <p>Este proyecto propone la simulación de un espacio de datos de movilidad orientado a la observabilidad y explotación de datos C-ITS/V2X a partir de capturas PCAP/PCAPNG. El caso de uso parte de un proyecto técnico existente de automatización de descarga, procesamiento y análisis de capturas, y lo reinterpreta como un prototipo dentro de un ecosistema de intercambio de datos gobernado.</p>
+      <p>El problema de partida es que las capturas PCAP contienen información de alto valor para movilidad conectada, validación de infraestructura ITS, análisis de mensajes y detección de incidencias, pero son difíciles de reutilizar fuera de equipos técnicos especializados. Además, su intercambio entre actores requiere catalogación, control de acceso, políticas de uso, trazabilidad y criterios de calidad.</p>
+      <p>La solución propuesta consiste en publicar datasets derivados de capturas C-ITS/V2X dentro de un espacio de datos simulado. Los proveedores podrían registrar capturas y metadatos, los consumidores podrían descubrir y solicitar acceso a datasets, y un pipeline técnico transformaría los PCAP en datos estructurados, indicadores y visualizaciones. El enfoque permite conectar el trabajo técnico existente con conceptos propios de espacios de datos: catálogo, identidad, políticas, interoperabilidad, gobernanza, contratos y trazabilidad.</p>
+      <div class="callout">
+        <strong>Primera versión piloto:</strong> arquitectura funcional simulada, datasets de ejemplo, evidencias del pipeline PCAP → NDJSON → PostgreSQL → dashboards y propuesta de reglas de gobernanza para compartir datos de movilidad conectada de forma controlada.
+      </div>
+    </section>
+
+    <section id="contexto-problema">
+      <h2>2. Contexto y problema de partida</h2>
+            <p>La movilidad inteligente y conectada depende cada vez más de la capacidad de intercambiar datos entre administraciones públicas, operadores de transporte, gestores de infraestructura, fabricantes, integradores tecnológicos y equipos de investigación. En este contexto, las comunicaciones C-ITS/V2X permiten que vehículos, unidades de carretera, sensores e infraestructura urbana intercambien mensajes relevantes para seguridad, gestión del tráfico, validación técnica y mejora de servicios.</p>
+      <p>Una parte importante de la evidencia técnica de estos entornos queda registrada en capturas PCAP o PCAPNG. Estos ficheros permiten analizar tráfico de red, tipos de mensaje, comportamiento temporal, estaciones detectadas, eventos geográficos, incidencias de comunicación o elementos relacionados con seguridad y PKI. Sin embargo, el valor de estas capturas suele quedar encerrado en un formato muy técnico, pesado y difícil de compartir con garantías.</p>
+      <p>El problema no es únicamente tecnológico. Para que estos datos puedan reutilizarse en un ecosistema de movilidad se necesitan metadatos comunes, reglas de acceso, condiciones de uso, trazabilidad, control de calidad y mecanismos de confianza entre participantes. Sin esos elementos, el intercambio se limita a envíos puntuales de archivos, con bajo nivel de reutilización y poca capacidad de escalar hacia un modelo gobernado.</p>
+      <h3>Dolores principales</h3>
+      <ul>
+        <li>Dificultad para descubrir qué capturas o datasets derivados existen y bajo qué condiciones pueden usarse.</li>
+        <li>Alta dependencia de perfiles técnicos capaces de interpretar PCAP directamente.</li>
+        <li>Falta de trazabilidad sobre origen, fecha, cobertura, calidad y transformaciones aplicadas.</li>
+        <li>Riesgo de compartir información sensible sin políticas explícitas de acceso, anonimización o minimización.</li>
+        <li>Ausencia de un flujo estándar para convertir capturas en indicadores útiles para movilidad.</li>
+      </ul>
+    </section>
+
+    <section id="diseno-caso-uso">
+      <h2>3. Diseño del caso de uso real</h2>
+            <p>El caso de uso se define como un espacio de datos para publicar, descubrir, solicitar y explotar datasets derivados de capturas C-ITS/V2X. La finalidad es que una captura técnica pueda convertirse en un activo de datos gobernado, documentado y reutilizable por distintos actores del ecosistema de movilidad.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Elemento</th>
+            <th>Definición para el caso de uso</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Nombre</td>
+            <td>Data Space para observabilidad y explotación de datos C-ITS/V2X a partir de capturas PCAP.</td>
+          </tr>
+          <tr>
+            <td>Objetivo</td>
+            <td>Facilitar la reutilización controlada de capturas y datos derivados para análisis técnico, validación de infraestructura conectada y toma de decisiones en movilidad.</td>
+          </tr>
+          <tr>
+            <td>Escenario principal</td>
+            <td>Un proveedor registra una captura C-ITS/V2X, el sistema extrae metadatos y datos derivados, un consumidor descubre el dataset en el catálogo y solicita acceso bajo políticas definidas.</td>
+          </tr>
+          <tr>
+            <td>Entradas</td>
+            <td>Capturas PCAP/PCAPNG, metadatos de origen, configuración de procesamiento, políticas de uso y criterios de calidad.</td>
+          </tr>
+          <tr>
+            <td>Salidas</td>
+            <td>Datasets estructurados, indicadores agregados, vistas analíticas, dashboards, informes de calidad y evidencias trazables.</td>
+          </tr>
+          <tr>
+            <td>Criterios de éxito</td>
+            <td>Dataset catalogado, condiciones de uso visibles, acceso controlado, pipeline reproducible e indicadores comprensibles para actores de movilidad.</td>
+          </tr>
+        </tbody>
+      </table>
+      <h3>Actores</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Rol</th>
+            <th>Responsabilidad</th>
+            <th>Ejemplo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Proveedor de datos</td>
+            <td>Genera, custodia o publica capturas y datasets derivados.</td>
+            <td>Operador de infraestructura, laboratorio ITS, proyecto piloto C-ITS.</td>
+          </tr>
+          <tr>
+            <td>Consumidor de datos</td>
+            <td>Consulta el catálogo, solicita acceso y explota los datos autorizados.</td>
+            <td>Administración, analista de movilidad, integrador, investigador.</td>
+          </tr>
+          <tr>
+            <td>Procesador técnico</td>
+            <td>Ejecuta el pipeline de transformación y genera indicadores.</td>
+            <td>Automatización PCAP desarrollada como prototipo.</td>
+          </tr>
+          <tr>
+            <td>Autoridad de gobernanza</td>
+            <td>Define reglas, políticas, calidad, cumplimiento y participación.</td>
+            <td>Entidad responsable del espacio de datos o comité del ecosistema.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>El alcance del piloto se limita a una simulación conceptual y técnica. No se plantea un despliegue productivo completo con conectores federados reales, sino una demostración suficientemente creíble de cómo el proyecto PCAP puede integrarse dentro de un marco de espacio de datos.</p>
+    </section>
+
+    <section id="datos-fuentes">
+      <h2>4. Datos necesarios y fuentes de información</h2>
+            <p>Los datos del caso de uso se organizan en tres niveles: dato bruto, dato transformado y dato de explotación. Esta separación permite mantener la trazabilidad desde la captura original hasta los indicadores que consumen los usuarios finales.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Tipo de dato</th>
+            <th>Descripción</th>
+            <th>Formato</th>
+            <th>Uso previsto</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Captura bruta</td>
+            <td>Ficheros de comunicaciones C-ITS/V2X recogidos en pruebas, pilotos o entornos operativos.</td>
+            <td>PCAP, PCAPNG</td>
+            <td>Evidencia técnica original y fuente de procesamiento.</td>
+          </tr>
+          <tr>
+            <td>Metadatos</td>
+            <td>Origen, fecha, cobertura temporal, cobertura espacial, versión, responsable, sensibilidad y licencia.</td>
+            <td>JSON, DCAT-AP, catálogo</td>
+            <td>Descubrimiento, gobierno y evaluación previa del dataset.</td>
+          </tr>
+          <tr>
+            <td>Datos derivados</td>
+            <td>Tablas extraídas de la captura con mensajes, estaciones, eventos, tiempos y atributos técnicos.</td>
+            <td>NDJSON, PostgreSQL</td>
+            <td>Consulta, analítica y explotación estructurada.</td>
+          </tr>
+          <tr>
+            <td>Indicadores</td>
+            <td>Volumen de mensajes, tipos de mensaje, estaciones detectadas, series temporales, calidad y eventos geográficos.</td>
+            <td>Vistas SQL, dashboard, CSV/JSON</td>
+            <td>Observabilidad, validación e informes para toma de decisiones.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>La frecuencia de actualización dependerá del contexto. En una primera fase puede trabajarse en modo batch, procesando capturas cerradas. En fases posteriores, el modelo podría evolucionar hacia flujos más frecuentes o cercanos a tiempo real, siempre que el volumen, la calidad y las condiciones de acceso lo permitan.</p>
+      <p>Desde el punto de vista de sensibilidad, las capturas deben tratarse con cautela. Aunque el objetivo sea técnico, pueden contener información que permita inferir ubicaciones, identificadores, patrones de comunicación o características de infraestructura. Por ello, el piloto debe aplicar minimización, control de acceso, separación entre dato bruto y dato agregado, y publicación preferente de derivados cuando sea suficiente para el caso de uso.</p>
+    </section>
+
+    <section id="arquitectura">
+      <h2>5. Arquitectura o diseño estratégico de la solución</h2>
+            <p>La arquitectura propuesta combina componentes propios de un espacio de datos con el pipeline técnico ya desarrollado para procesar capturas PCAP. El objetivo es mostrar cómo un sistema existente de análisis puede convertirse en una pieza dentro de un ecosistema gobernado.</p>
+      <div class="flow">
+        <div>Captura PCAP/PCAPNG</div>
+        <div>Ingesta y procesamiento</div>
+        <div>Datos estructurados</div>
+        <div>Catálogo y políticas</div>
+        <div>Consumo autorizado</div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Componente</th>
+            <th>Función</th>
+            <th>Relación con el caso</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Catálogo</td>
+            <td>Publica datasets, metadatos, formatos, cobertura, calidad y condiciones de uso.</td>
+            <td>Permite descubrir datasets C-ITS/V2X derivados de PCAP.</td>
+          </tr>
+          <tr>
+            <td>Identidad y acceso</td>
+            <td>Autentica participantes y aplica permisos.</td>
+            <td>Inspirado en JWT/Keycloak y niveles de confianza del OpenAPI DS4MOVEUS.</td>
+          </tr>
+          <tr>
+            <td>Políticas de uso</td>
+            <td>Define propósitos permitidos, restricciones, obligaciones y duración del acceso.</td>
+            <td>Modelo alineado con ODRL y evaluación con motor de políticas.</td>
+          </tr>
+          <tr>
+            <td>Conector o intermediario</td>
+            <td>Gestiona solicitudes, contratos, transferencia y trazabilidad.</td>
+            <td>Simulación conceptual basada en patrones EDC/DSP.</td>
+          </tr>
+          <tr>
+            <td>Pipeline PCAP</td>
+            <td>Descarga, procesa y transforma capturas en tablas e indicadores.</td>
+            <td>Prototipo técnico central del entregable.</td>
+          </tr>
+          <tr>
+            <td>Capa analítica</td>
+            <td>Permite consultas, vistas, dashboards y evidencias de calidad.</td>
+            <td>Convierte el dato técnico en valor operativo.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>La solución se plantea inicialmente como despliegue local o híbrido. El procesamiento de capturas puede permanecer en un entorno controlado, mientras que el catálogo publica metadatos y derivados autorizados. Esta decisión reduce riesgos y permite demostrar valor antes de avanzar hacia conectores productivos o federación con otros espacios de datos.</p>
+    </section>
+
+    <section id="interoperabilidad">
+      <h2>6. Interoperabilidad, semántica y estándares</h2>
+            <p>La interoperabilidad se aborda en tres niveles. A nivel técnico, los datos deben poder intercambiarse mediante formatos estructurados, APIs y mecanismos de acceso definidos. A nivel semántico, los datasets necesitan metadatos y vocabularios que permitan entender qué representan los campos, unidades, coberturas y condiciones. A nivel organizativo, los participantes deben compartir reglas de participación, responsabilidades y criterios de calidad.</p>
+      <p>El archivo <code>ds4moveus-openapi.yaml</code> aporta una referencia útil para este diseño. Incluye un catálogo de datasets con metadatos DCAT-AP, políticas ODRL asociadas a cada dataset, evaluación de políticas con OPA, autenticación con JWT emitido por Keycloak, uso de DAT para conectores EDC y endpoints para datasets, métricas, contratos y perfil de usuario.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Dimensión</th>
+            <th>Aplicación en el caso</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Técnica</td>
+            <td>Uso de PCAP/PCAPNG como fuente, NDJSON/PostgreSQL como estructura analítica y API/catálogo para descubrimiento y acceso.</td>
+          </tr>
+          <tr>
+            <td>Semántica</td>
+            <td>Metadatos de dataset, cobertura espacial/temporal, tipo de captura, origen, calidad y vocabularios comunes.</td>
+          </tr>
+          <tr>
+            <td>Política</td>
+            <td>Condiciones de uso expresadas como políticas, por ejemplo propósito, duración, nivel de agregación y restricciones de redistribución.</td>
+          </tr>
+          <tr>
+            <td>Organizativa</td>
+            <td>Roles claros entre proveedor, consumidor, procesador, autoridad de gobernanza e intermediario.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="gobernanza">
+      <h2>7. Gobernanza, seguridad y cumplimiento</h2>
+            <p>La gobernanza define las reglas que permiten que el intercambio de datos sea confiable. En este caso, la prioridad es asegurar que las capturas y sus derivados se comparten con propósito claro, control de acceso, trazabilidad y criterios de calidad.</p>
+      <h3>Reglas de gobernanza propuestas</h3>
+      <ul>
+        <li>Todo dataset debe registrarse con metadatos mínimos: responsable, origen, fecha, cobertura, formato, calidad, sensibilidad y condiciones de uso.</li>
+        <li>El acceso al dato bruto PCAP debe ser más restrictivo que el acceso a indicadores agregados o datos derivados anonimizados.</li>
+        <li>Cada solicitud de acceso debe declarar propósito, duración, usuario responsable y uso previsto.</li>
+        <li>Las transformaciones del pipeline deben quedar registradas para mantener trazabilidad y reproducibilidad.</li>
+        <li>Los indicadores publicados deben incluir advertencias sobre calidad, cobertura y limitaciones del dataset.</li>
+      </ul>
+      <p>En seguridad, el modelo se inspira en autenticación mediante identidad federada, tokens de acceso, niveles de confianza y evaluación de políticas. Para una simulación, basta con documentar el flujo; para un piloto real, sería necesario desplegar mecanismos de identidad, autorización, logging, auditoría y gestión de secretos.</p>
+      <p>En cumplimiento, se deben considerar riesgos asociados a RGPD, Data Act, normativa de ciberseguridad y posibles reglas internas del ecosistema. Aunque el caso trabaje con datos técnicos, la prudencia exige aplicar minimización, agregación, separación de responsabilidades y revisión previa antes de publicar capturas completas.</p>
+    </section>
+
+    <section id="movilidad-impacto">
+      <h2>8. Aplicación concreta al ámbito de la movilidad</h2>
+            <p>El caso se sitúa específicamente en movilidad inteligente, ITS, vehículo conectado e infraestructura C-ITS/V2X. No se trata de un espacio de datos genérico: el valor aparece al convertir evidencia técnica de comunicaciones en información útil para validar, explotar y mejorar sistemas de movilidad conectada.</p>
+      <h3>Escenarios operativos</h3>
+      <ul>
+        <li><strong>Validación de infraestructura C-ITS:</strong> comprobar si los mensajes esperados se emiten, reciben y mantienen una frecuencia adecuada.</li>
+        <li><strong>Observabilidad de pilotos:</strong> analizar volumen de tráfico, tipos de mensaje, estaciones detectadas y comportamiento temporal durante pruebas.</li>
+        <li><strong>Detección de incidencias:</strong> identificar anomalías de comunicación, pérdidas, cambios bruscos o ausencia de mensajes relevantes.</li>
+        <li><strong>Soporte a auditoría técnica:</strong> conservar evidencia reproducible para validar despliegues o justificar decisiones.</li>
+        <li><strong>Reutilización por terceros:</strong> permitir que analistas o investigadores trabajen con derivados gobernados sin acceder necesariamente al PCAP completo.</li>
+      </ul>
+      <table>
+        <thead>
+          <tr>
+            <th>Beneficiario</th>
+            <th>Beneficio esperado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Administración pública</td>
+            <td>Mejor capacidad de seguimiento de pilotos y toma de decisiones basada en evidencias.</td>
+          </tr>
+          <tr>
+            <td>Operador de infraestructura</td>
+            <td>Visibilidad sobre funcionamiento, calidad y evolución de comunicaciones C-ITS/V2X.</td>
+          </tr>
+          <tr>
+            <td>Integrador tecnológico</td>
+            <td>Datos estructurados para validar soluciones, depurar incidencias y generar informes.</td>
+          </tr>
+          <tr>
+            <td>Investigación y formación</td>
+            <td>Acceso a datasets derivados más fáciles de consumir y gobernados.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="prototipo">
+      <h2>9. Desarrollo técnico, prototipo o material de apoyo</h2>
+            <p>El material de apoyo principal es el proyecto propio de automatización y análisis de capturas PCAP/PCAPNG. Este proyecto actúa como prototipo técnico del procesador de datos dentro del espacio de datos simulado.</p>
+      <p>El flujo técnico de referencia es:</p>
+      <div class="flow">
+        <div>DS4MoveUS API</div>
+        <div>PCAP/PCAPNG</div>
+        <div>pcap2db / NDJSON</div>
+        <div>PostgreSQL / vistas</div>
+        <div>Dashboards</div>
+      </div>
+      <p>La evidencia disponible permite explicar cómo se descargan capturas, cómo se procesan, cómo se transforman en datos estructurados y cómo se generan indicadores de utilidad. Además, el archivo <code>04_evidencias/ds4moveus-openapi.yaml</code> sirve como referencia complementaria para mostrar una plataforma de movilidad con catálogo de datasets, métricas, contratos de acceso, políticas ODRL, autenticación y conectores.</p>
+      <h3>Prototipo visual incluido</h3>
+      <p>Como material de apoyo se incluye <code>05_entregables/demo_data_space.html</code>, una demo HTML estática que simula el front-office del espacio de datos. La demo permite recorrer el catálogo de datasets, publicar nuevos datasets en el navegador, consultar una ficha con metadatos y políticas, descargar una muestra sintética, solicitar acceso, visualizar una decisión de política simulada con reglas explicables, generar un contrato de acceso, revisar el flujo de transformación PCAP, exportar una evidencia JSON y consultar un dashboard de indicadores.</p>
+      <p>La demo no ejecuta procesos reales ni escribe en ninguna base de datos. Esta decisión es deliberada: el objetivo del entregable es demostrar el diseño, el flujo de valor y la viabilidad del caso de uso sin introducir datos en una BBDD real ni depender de infraestructura externa. En una fase posterior, el mismo diseño podría evolucionar hacia un backend sandbox que ejecutase transformaciones controladas con <code>pcap2db</code> sobre muestras no sensibles.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Vista de la demo</th>
+            <th>Qué demuestra</th>
+            <th>Relación con la rúbrica</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Catálogo</td>
+            <td>Descubrimiento de datasets, metadatos, proveedor, formato, cobertura y sensibilidad.</td>
+            <td>Datos, fuentes, interoperabilidad y aplicación a movilidad.</td>
+          </tr>
+          <tr>
+            <td>Publicación de dataset</td>
+            <td>Formulario de proveedor que añade datasets al catálogo y los persiste en localStorage.</td>
+            <td>Rol proveedor, catalogación y ciclo de vida del dato.</td>
+          </tr>
+          <tr>
+            <td>Ficha de dataset</td>
+            <td>Detalle del activo de datos, política de uso y condiciones de acceso.</td>
+            <td>Gobernanza, seguridad y condiciones de uso.</td>
+          </tr>
+          <tr>
+            <td>Solicitud de acceso</td>
+            <td>Evaluación simulada de propósito, duración, rol y nivel solicitado, con reglas visibles y resultado por condición.</td>
+            <td>Control de acceso, soberanía del dato y trazabilidad.</td>
+          </tr>
+          <tr>
+            <td>Contrato y evidencia</td>
+            <td>Contrato simulado tras aprobación y exportación de evidencia JSON para documentar la prueba.</td>
+            <td>Soberanía del dato, trazabilidad y material de apoyo.</td>
+          </tr>
+          <tr>
+            <td>Pipeline</td>
+            <td>Flujo PCAP/PCAPNG -> pcap2db -> NDJSON -> PostgreSQL simulado -> indicadores.</td>
+            <td>Desarrollo técnico, arquitectura y prototipo.</td>
+          </tr>
+          <tr>
+            <td>Dashboard</td>
+            <td>Indicadores de mensajes, estaciones, eventos, calidad y errores.</td>
+            <td>Impacto, KPIs y valor para movilidad.</td>
+          </tr>
+        </tbody>
+      </table>
+      <h3>Materiales de apoyo previstos</h3>
+      <ul>
+        <li>Repositorio del entregable con documentación, checklist y matriz rúbrica-evidencia.</li>
+        <li><code>05_entregables/demo_data_space.html</code>: demo visual estática del catálogo, publicación de datasets, solicitud de acceso, contrato simulado, pipeline y dashboard.</li>
+        <li><code>05_entregables/demo_data_space.js</code>: lógica local de la demo, incluyendo persistencia en navegador, reglas de política y exportación de evidencias.</li>
+        <li>Referencia al proyecto original de automatización PCAP.</li>
+        <li>Capturas o evidencias del pipeline, vistas analíticas o dashboard.</li>
+        <li>OpenAPI DS4MOVEUS como anexo técnico de arquitectura de espacio de datos de movilidad.</li>
+        <li>Diagrama de arquitectura del caso de uso.</li>
+      </ul>
+    </section>
+
+    <section id="viabilidad">
+      <h2>10. Viabilidad, impacto y modelo de valor</h2>
+            <p>La viabilidad del caso es alta como piloto porque parte de un activo técnico existente. No requiere construir desde cero todo el espacio de datos, sino documentar y simular los componentes necesarios para convertir el pipeline PCAP en una pieza gobernada y reutilizable.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Dimensión</th>
+            <th>Evaluación</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Viabilidad técnica</td>
+            <td>Alta para piloto local: ya existe pipeline de procesamiento y salida analítica. Media para producción: requeriría conectores reales, identidad, políticas y operación.</td>
+          </tr>
+          <tr>
+            <td>Viabilidad organizativa</td>
+            <td>Media: depende de acuerdos entre proveedores y consumidores, definición de responsabilidades y gobierno del ecosistema.</td>
+          </tr>
+          <tr>
+            <td>Coste inicial</td>
+            <td>Moderado: documentación, catalogación, normalización de metadatos, evidencias y despliegue piloto.</td>
+          </tr>
+          <tr>
+            <td>Impacto esperado</td>
+            <td>Mejora de reutilización, calidad, trazabilidad, observabilidad y capacidad de análisis en movilidad conectada.</td>
+          </tr>
+        </tbody>
+      </table>
+      <h3>Indicadores de valor</h3>
+      <ul>
+        <li>Número de datasets catalogados y reutilizables.</li>
+        <li>Tiempo necesario para pasar de PCAP bruto a indicadores consultables.</li>
+        <li>Porcentaje de datasets con metadatos completos y política asociada.</li>
+        <li>Número de consumidores o casos de análisis soportados.</li>
+        <li>Calidad del dataset: completitud, cobertura temporal, errores de procesamiento y consistencia.</li>
+      </ul>
+    </section>
+
+    <section id="implantacion">
+      <h2>11. Plan de implantación</h2>
+            <p>La implantación se plantea por fases para reducir riesgo y demostrar valor de forma incremental.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Fase</th>
+            <th>Objetivo</th>
+            <th>Resultado esperado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1. Análisis y diseño</td>
+            <td>Definir alcance, actores, datasets, metadatos mínimos y criterios de éxito.</td>
+            <td>Documento funcional del caso de uso y modelo inicial de datos.</td>
+          </tr>
+          <tr>
+            <td>2. Preparación de datos y acuerdos</td>
+            <td>Seleccionar capturas, revisar sensibilidad, definir políticas y preparar catálogo.</td>
+            <td>Primer conjunto de datasets catalogados y reglas de acceso.</td>
+          </tr>
+          <tr>
+            <td>3. Piloto técnico</td>
+            <td>Ejecutar pipeline PCAP, generar datos derivados y publicar evidencias.</td>
+            <td>Flujo reproducible de PCAP a indicadores.</td>
+          </tr>
+          <tr>
+            <td>4. Validación</td>
+            <td>Medir KPIs, revisar calidad, recoger feedback de consumidores y ajustar gobernanza.</td>
+            <td>Informe de validación y mejoras priorizadas.</td>
+          </tr>
+          <tr>
+            <td>5. Escalado</td>
+            <td>Evaluar integración con conectores, identidad federada, contratos reales y federación.</td>
+            <td>Hoja de ruta hacia un espacio de datos operativo.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="riesgos">
+      <h2>12. Riesgos, limitaciones y decisiones pendientes</h2>
+            <table>
+        <thead>
+          <tr>
+            <th>Riesgo</th>
+            <th>Impacto</th>
+            <th>Mitigación</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Calidad insuficiente de capturas</td>
+            <td>Indicadores incompletos o poco fiables.</td>
+            <td>Definir controles de calidad y publicar advertencias de cobertura.</td>
+          </tr>
+          <tr>
+            <td>Sensibilidad del dato bruto</td>
+            <td>Riesgo legal, técnico o de confidencialidad.</td>
+            <td>Priorizar derivados agregados, anonimización y acceso restringido al PCAP completo.</td>
+          </tr>
+          <tr>
+            <td>Complejidad de estándares C-ITS/V2X</td>
+            <td>Dificultad para normalizar todos los campos y mensajes.</td>
+            <td>Empezar con un subconjunto de mensajes e indicadores prioritarios.</td>
+          </tr>
+          <tr>
+            <td>Adopción por actores</td>
+            <td>El espacio de datos no genera valor si no hay proveedores y consumidores.</td>
+            <td>Diseñar un piloto con beneficios claros y roles simples.</td>
+          </tr>
+          <tr>
+            <td>Integración con conectores reales</td>
+            <td>Mayor esfuerzo técnico en fases avanzadas.</td>
+            <td>Mantener la primera versión como simulación y definir integración posterior.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>Quedan decisiones pendientes sobre el nivel de detalle del modelo semántico, el conjunto exacto de mensajes C-ITS/V2X que se usará en el piloto, el grado de anonimización necesario y el tipo de conector o plataforma que se emplearía en una fase productiva.</p>
+    </section>
+
+    <section id="conclusiones">
+      <h2>13. Conclusiones</h2>
+            <p>El caso de uso demuestra cómo un proyecto técnico de procesamiento de capturas PCAP puede evolucionar hacia una propuesta de espacio de datos de movilidad. La clave está en no limitarse al tratamiento del fichero, sino añadir los elementos que permiten su reutilización segura y gobernada: catálogo, metadatos, políticas, identidad, trazabilidad, calidad e interoperabilidad.</p>
+      <p>El enfoque aporta valor porque conecta una necesidad real de movilidad conectada con una arquitectura de datos más abierta y reutilizable. Las capturas C-ITS/V2X dejan de ser únicamente evidencia técnica para convertirse en activos de datos que pueden apoyar validaciones, auditorías, análisis, investigación y toma de decisiones.</p>
+      <p>Como cierre de la entrega, el documento oficial se acompaña de una demo visual y de un repositorio de apoyo que permiten revisar el catálogo, la solicitud de acceso, las reglas de política, el contrato simulado, el pipeline mock y los indicadores generados. En una fase posterior, el prototipo podría evolucionar hacia un backend sandbox conectado a muestras controladas del flujo PCAP, sin afectar a la base de datos real.</p>
+    </section>
+
+    <section id="referencias">
+      <h2>14. Referencias y anexos</h2>
+            <h3>Referencias del curso</h3>
+      <ul>
+        <li>Guión/plantilla del Proyecto Final del Programa Ejecutivo en Data Spaces para la Movilidad Inteligente y Conectada.</li>
+        <li>Módulos de formación sobre fundamentos, plataformas, ingeniería del dato, semántica, seguridad, gobernanza, modelos de negocio, analítica, movilidad y regulación.</li>
+      </ul>
+      <h3>Materiales técnicos</h3>
+      <ul>
+        <li>Proyecto propio de automatización y análisis de capturas PCAP/PCAPNG C-ITS/V2X.</li>
+        <li><code>04_evidencias/ds4moveus-openapi.yaml</code>: referencia técnica de API para un espacio de datos de movilidad.</li>
+        <li>Documentos de evidencias sobre plataforma de movilidad, ecosistema de actores, requisitos de usuario y taller práctico.</li>
+      </ul>
+      <h3>Glosario breve</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Término</th>
+            <th>Significado en el proyecto</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>PCAP/PCAPNG</td>
+            <td>Formato de captura de tráfico de red usado como fuente técnica del caso.</td>
+          </tr>
+          <tr>
+            <td>C-ITS/V2X</td>
+            <td>Comunicaciones de sistemas inteligentes de transporte y vehículo conectado.</td>
+          </tr>
+          <tr>
+            <td>DCAT-AP</td>
+            <td>Perfil de metadatos para describir datasets en catálogos interoperables.</td>
+          </tr>
+          <tr>
+            <td>ODRL</td>
+            <td>Lenguaje para expresar políticas de uso, permisos, prohibiciones y obligaciones.</td>
+          </tr>
+          <tr>
+            <td>EDC</td>
+            <td>Conector de espacio de datos orientado a intercambio gobernado y soberanía del dato.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      <p>Documento principal del proyecto final. Preparado en HTML para facilitar su entrega, conversión a PDF o conversión posterior a DOCX.</p>
+    </footer>
+  </main>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
